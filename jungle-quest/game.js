@@ -211,7 +211,10 @@ function startEncounter(room, spot) {
   if (def.type === 'fight') {
     const c = def.creature;
     // More players = more creature health, more attacks and harder hits.
-    const hp = Math.round(c.hpPer * n * (1 + (n - 4) * 0.08));
+    // Bosses get extra health: a bit more for small teams, less for big ones,
+    // whose bosses are already much tougher.
+    const bossBoost = def.boss ? (n <= 6 ? 1.15 : 1.02) : 1;
+    const hp = Math.round(c.hpPer * n * (1 + (n - 4) * 0.08) * bossBoost);
     const bonus = Math.floor((n - 4) / 3);
     room.enc = {
       ...base, type: 'fight', hp, maxHp: hp, round: 1,
