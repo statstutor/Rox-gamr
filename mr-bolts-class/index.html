@@ -42,6 +42,7 @@
   .ans b { color: #b26bff; margin-right: 10px; }
   .ans.right { background: #1d6b45; border-color: #7dffb0; }
   .ans.wrong { background: #7a1830; border-color: #ff4d5e; }
+  .glitch { color: #ff4d5e; font-family: "Courier New", monospace; text-shadow: 2px 0 #4fd8ff, -2px 0 #b26bff; }
   #quizFace { width: 96px; height: 96px; image-rendering: pixelated; }
   #titleBolt { width: 128px; height: 128px; image-rendering: pixelated; }
   #touch { position: fixed; inset: 0; pointer-events: none; display: none; }
@@ -205,6 +206,11 @@ const QUESTIONS = [
   ['What color does the Earth look from space?', 'Blue, green and white', 'Pink and orange', 'All black'],
   ['What is a galaxy?', 'A giant group of stars', 'A kind of candy', 'A big rock'],
 ];
+// The impossible question: it scrambles itself and every answer is wrong (unless the ghost helps)
+const GLITCH_Q = 'How many stars are in the sky right now, plus the moons of planet Zorbon?';
+const GLITCH_ANS = ['7,000,000,000,042', 'Zorbon-9', 'ERROR'];
+const GHOST_ANS = '👻 Ask the ghost student';
+const glitchText = s => s.split('').map(c => c !== ' ' && Math.random() < 0.3 ? pick([...'█▓▒░#@%&?!*~']) : c).join('');
 
 // ================= Sound =================
 const Snd = {
@@ -475,7 +481,7 @@ function newGame() {
     state: 'play', t: 0, chips: 0, right: 0, wrong: 0, inv: [], pickups: [], drones: [], decoy: null,
     boltBoot: 20, bootsUntil: 0, invisUntil: 0, mapUntil: 0, darkUntil: 0, frozenUntil: 0, alertUntil: 0, alertPos: null,
     pushT: 0, pushVX: 0, pushVY: 0, ghostFound: false, secret: false, whisperSaid: false, msgT: 0, bumpCool: 0, lastBeep: 0,
-    usedQ: shuffle(QUESTIONS.map((_, i) => i)),
+    usedQ: shuffle(QUESTIONS.map((_, i) => i)), glitchAt: 2 + Math.floor(Math.random() * 3),
     bolt: { x: 17.5, y: 10.5, mode: 'boot', tgt: null },
     cleaner: { x: 10.5, y: 14.5, tgt: null, cool: 0 },
     principal: { x: 25.5, y: 6.5, tgt: null, spawnT: 14, seeCool: 0 },
@@ -730,38 +736,65 @@ function checkPickups() {
 
 // ================= Quiz =================
 const quizEl = document.getElementById('quizScreen');
-let quizAnswered = false, currentQ = null;
+let quizAnswered = false, currentQ = null, glitchTimer = null;
 function startQuiz() {
   G.state = 'quiz';
   if (document.pointerLockElement) document.exitPointerLock();
   keysClear();
-  const q = QUESTIONS[G.usedQ.pop()];
-  currentQ = { text: q[0], right: q[1], options: shuffle(q.slice(1)) };
+  if (G.chips === G.glitchAt) {
+    const options = shuffle(GLITCH_ANS.slice());
+    if (G.ghostFound) options.push(GHOST_ANS);
+    currentQ = { text: GLITCH_Q, right: G.ghostFound ? GHOST_ANS : null, options, glitch: true };
+  } else {
+    const q = QUESTIONS[G.usedQ.pop()];
+    currentQ = { text: q[0], right: q[1], options: shuffle(q.slice(1)) };
+  }
   quizAnswered = false;
-  document.getElementById('quizQ').textContent = currentQ.text;
+  const qEl = document.getElementById('quizQ');
+  qEl.textContent = currentQ.text; qEl.classList.toggle('glitch', !!currentQ.glitch);
   const box = document.getElementById('quizAnswers'); box.innerHTML = '';
+  const labels = [];
   currentQ.options.forEach((o, i) => {
     const b = document.createElement('button'); b.className = 'ans'; b.type = 'button';
-    b.innerHTML = `<b>${i + 1}</b>`; b.appendChild(document.createTextNode(o));
+    b.innerHTML = `<b>${i + 1}</b>`; labels.push(b.appendChild(document.createTextNode(o)));
+    if (currentQ.glitch && o !== GHOST_ANS) b.classList.add('glitch');
     b.onclick = () => answerQuiz(i);
     box.appendChild(b);
   });
-  drawFace(document.getElementById('quizFace'), boltFace());
+  if (currentQ.glitch) {
+    glitchTimer = setInterval(() => {
+      qEl.textContent = glitchText(currentQ.text);
+      currentQ.options.forEach((o, i) => { if (o !== GHOST_ANS) labels[i].textContent = glitchText(o); });
+      if (Math.random() < 0.3) Snd.tone(rand(80, 1600), .05, 'square', .05);
+    }, 140);
+  }
+  drawFace(document.getElementById('quizFace'), currentQ.glitch ? 2 : boltFace());
   quizEl.classList.remove('hidden');
   readQuestion();
 }
-function readQuestion() { say(currentQ.text + ' ' + currentQ.options.map((o, i) => (i + 1) + '. ' + o).join('. ')); }
+function readQuestion() {
+  if (currentQ.glitch) { say('How many stars are in the... ERROR. ERROR. Does not compute. Answer anyway.'); return; }
+  say(currentQ.text + ' ' + currentQ.options.map((o, i) => (i + 1) + '. ' + o).join('. '));
+}
 function answerQuiz(i) {
-  if (quizAnswered) return;
+  if (quizAnswered || i >= currentQ.options.length) return;
   quizAnswered = true;
+  clearInterval(glitchTimer);
   const ok = currentQ.options[i] === currentQ.right;
   const btns = document.querySelectorAll('.ans');
   btns.forEach((b, k) => { if (currentQ.options[k] === currentQ.right) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
   G.chips++;
-  if (ok) { G.right++; Snd.right(); say('Correct.'); }
-  else { G.wrong++; Snd.wrong(); say('Incorrect.'); }
+  const glitch = currentQ.glitch;
+  if (ok) { G.right++; Snd.right(); say(glitch ? 'What? How did you... Correct.' : 'Correct.'); }
+  else { G.wrong++; Snd.wrong(); say(glitch ? 'Ha. Ha. Ha. Incorrect.' : 'Incorrect.'); }
   drawFace(document.getElementById('quizFace'), boltFace());
   setTimeout(() => {
+    if (glitch && G.chips < TOTAL) {
+      quizEl.classList.add('hidden'); G.state = 'play';
+      showMsg(ok ? '👻 The ghost student fixed the glitchy question! Correct!'
+        : '👾 That question was IMPOSSIBLE! Mr. Bolt laughs "HA. HA. HA." and his wheels spin faster...', 4.5);
+      return;
+    }
     quizEl.classList.add('hidden');
     G.state = 'play';
     if (G.chips >= TOTAL) {
@@ -973,7 +1006,7 @@ function keysClear() { for (const k in keys) keys[k] = false; }
 addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (G && G.state === 'quiz') {
-    const n = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code];
+    const n = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 }[e.code];
     if (n !== undefined) answerQuiz(n);
     return;
   }
