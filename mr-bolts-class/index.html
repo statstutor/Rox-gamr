@@ -1,0 +1,1056 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Mr. Bolt's Class</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0b0620; color: #ece4ff; overflow: hidden;
+    font-family: "Trebuchet MS", system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #screen { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  .hud { position: fixed; pointer-events: none; text-shadow: 0 0 6px #000, 0 0 2px #000; font-weight: bold; }
+  #chips { top: 12px; left: 14px; font-size: 22px; color: #7dffb0; }
+  #boltInfo { top: 12px; right: 14px; font-size: 22px; text-align: right; color: #ffd0e0; }
+  #effects { top: 46px; left: 50%; transform: translateX(-50%); font-size: 18px; color: #bfe9ff; white-space: nowrap; }
+  #msg { bottom: 110px; left: 50%; transform: translateX(-50%); width: min(90vw, 640px); text-align: center; font-size: 21px;
+    background: rgba(25, 10, 60, .78); border: 2px solid #b26bff; border-radius: 12px; padding: 8px 14px; opacity: 0; transition: opacity .25s; }
+  #msg.show { opacity: 1; }
+  #prompt { bottom: 80px; left: 50%; transform: translateX(-50%); font-size: 18px; color: #fff59a; white-space: nowrap; }
+  #slots { bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 10px; pointer-events: auto; }
+  .slot { width: 60px; height: 60px; border: 3px solid #4fd8ff; border-radius: 12px; background: rgba(20, 10, 50, .8);
+    display: flex; align-items: center; justify-content: center; font-size: 30px; position: relative; cursor: pointer; box-shadow: 0 0 10px #4fd8ff88; }
+  .slot span.k { position: absolute; top: 1px; left: 5px; font-size: 13px; color: #b26bff; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 120px 40px rgba(255, 30, 70, .9); opacity: 0; }
+  #flash { position: fixed; inset: 0; pointer-events: none; background: #b26bff; opacity: 0; transition: opacity .6s; }
+  #map { position: fixed; top: 80px; right: 14px; border: 3px solid #4fd8ff; border-radius: 8px; background: #0b0620; display: none;
+    image-rendering: pixelated; width: 231px; height: 161px; box-shadow: 0 0 14px #4fd8ff; }
+  .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(8, 3, 25, .88); z-index: 10; padding: 16px; }
+  .card { max-width: 640px; width: 100%; max-height: 100%; overflow-y: auto; background: #170c3d; border: 3px solid #b26bff; border-radius: 18px;
+    padding: 20px 22px; text-align: center; box-shadow: 0 0 30px #b26bff88; }
+  h1 { margin: 4px 0 8px; font-size: 40px; color: #4fd8ff; text-shadow: 0 0 12px #4fd8ff, 3px 3px 0 #b26bff; letter-spacing: 1px; }
+  h2 { margin: 4px 0 10px; color: #4fd8ff; text-shadow: 0 0 8px #4fd8ff; }
+  p { font-size: 18px; line-height: 1.4; margin: 8px 0; }
+  .how { text-align: left; font-size: 16px; background: #0f0830; border-radius: 12px; padding: 8px 14px; margin: 10px 0; }
+  .how div { margin: 4px 0; }
+  button.big { font: inherit; font-size: 22px; font-weight: bold; padding: 12px 30px; margin: 8px 6px; border: none; border-radius: 12px;
+    background: #4fd8ff; color: #120835; cursor: pointer; box-shadow: 0 0 14px #4fd8ff; }
+  button.alt { background: transparent; color: #fff; border: 2px solid #4fd8ff; box-shadow: none; font-size: 18px; }
+  #quizQ { font-size: 24px; margin: 10px 0 16px; }
+  .ans { display: block; width: 100%; font: inherit; font-size: 21px; margin: 8px 0; padding: 12px; border-radius: 12px; border: 2px solid #4fd8ff;
+    background: #0f0830; color: #fff; cursor: pointer; text-align: left; }
+  .ans b { color: #b26bff; margin-right: 10px; }
+  .ans.right { background: #1d6b45; border-color: #7dffb0; }
+  .ans.wrong { background: #7a1830; border-color: #ff4d5e; }
+  #quizFace { width: 96px; height: 96px; image-rendering: pixelated; }
+  #titleBolt { width: 128px; height: 128px; image-rendering: pixelated; }
+  #touch { position: fixed; inset: 0; pointer-events: none; display: none; }
+  #touch button { pointer-events: auto; position: absolute; width: 64px; height: 64px; border-radius: 50%; border: 2px solid #4fd8ffaa;
+    background: rgba(40, 20, 90, .5); color: #fff; font-size: 26px; }
+  #soundBtn { position: fixed; bottom: 14px; right: 14px; z-index: 20; font: inherit; font-size: 16px; padding: 8px 12px; border-radius: 10px;
+    border: 2px solid #4fd8ff; background: rgba(20, 10, 50, .8); color: #fff; cursor: pointer; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="screen"></canvas>
+<div id="vignette"></div>
+<div id="flash"></div>
+<div id="chips" class="hud"></div>
+<div id="boltInfo" class="hud"></div>
+<div id="effects" class="hud"></div>
+<div id="msg" class="hud"></div>
+<div id="prompt" class="hud"></div>
+<div id="slots" class="hud"></div>
+<canvas id="map" width="231" height="161"></canvas>
+<div id="touch">
+  <button data-key="KeyW" style="left:84px; bottom:150px">▲</button>
+  <button data-key="KeyS" style="left:84px; bottom:20px">▼</button>
+  <button data-key="ArrowLeft" style="left:14px; bottom:85px">⟲</button>
+  <button data-key="ArrowRight" style="left:154px; bottom:85px">⟳</button>
+  <button data-key="KeyE" style="right:20px; bottom:90px; width:80px; height:80px">✋</button>
+</div>
+<button id="soundBtn" type="button">🔊 Sound on</button>
+
+<div id="titleScreen" class="overlay">
+  <div class="card">
+    <canvas id="titleBolt" width="64" height="64"></canvas>
+    <h1>Mr. Bolt's Class</h1>
+    <p>It's the year 3025. You're stuck in a space school after class... with <b>Mr. Bolt</b>, the robot teacher!</p>
+    <p>Find all <b>6 data chips</b> 💾 and ride the <b>space elevator</b> to escape. Each chip has a space question. Wrong answers make Mr. Bolt's wheels spin <b>faster</b>!</p>
+    <div class="how">
+      <div>🕹️ <b>Move:</b> W A S D or arrow keys</div>
+      <div>🖱️ <b>Look:</b> click the screen, then move the mouse (or use ← →)</div>
+      <div>✋ <b>Talk / use things:</b> E or Space</div>
+      <div>🎒 <b>Use an item:</b> press 1, 2 or 3 (your backpack holds 3)</div>
+      <div>🤫 <b>Psst...</b> some walls hide secrets. Bump into strange cracks!</div>
+    </div>
+    <button class="big" id="startBtn" type="button">▶ START</button>
+  </div>
+</div>
+
+<div id="quizScreen" class="overlay hidden">
+  <div class="card">
+    <canvas id="quizFace" width="64" height="64"></canvas>
+    <h2>💾 Data chip question!</h2>
+    <div id="quizQ"></div>
+    <div id="quizAnswers"></div>
+    <button class="big alt" id="readBtn" type="button">🔊 Read it to me</button>
+  </div>
+</div>
+
+<div id="endScreen" class="overlay hidden">
+  <div class="card">
+    <h1 id="endTitle"></h1>
+    <div id="endText"></div>
+    <button class="big" id="againBtn" type="button">↻ Play again</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ================= Random helpers =================
+function seeded(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+}
+
+// ================= The school map =================
+// '.' floor, '#' wall, 'C' poster wall, 'W' window, 'S' secret wall, 'E' elevator, 'L' lunch robot doorway
+const MW = 33, MH = 23;
+let M;
+function buildMap() {
+  const m = [];
+  for (let y = 0; y < MH; y++) m.push(Array(MW).fill('#'));
+  const fill = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) m[y][x] = '.'; };
+  // top classrooms + doors
+  fill(1, 1, 5, 3); fill(7, 1, 13, 3); fill(15, 1, 19, 3); fill(21, 1, 27, 3); fill(29, 1, 31, 3);
+  [3, 10, 17, 24, 30].forEach(x => m[4][x] = '.');
+  fill(1, 5, 31, 6); // top hallway
+  // middle classrooms (Mr. Bolt's room is the middle one)
+  fill(1, 8, 6, 12); fill(8, 8, 13, 12); fill(15, 8, 19, 12); fill(21, 8, 26, 12); fill(28, 8, 31, 12);
+  [3, 10, 17, 23, 29].forEach(x => m[7][x] = '.');
+  [4, 11, 17, 24, 30].forEach(x => m[13][x] = '.');
+  fill(1, 14, 31, 15); // bottom hallway
+  // bottom classrooms, the hidden ghost room (16-18) and the lunch robot room (26-31)
+  fill(1, 17, 7, 21); fill(9, 17, 14, 21); fill(16, 17, 18, 21); fill(20, 17, 24, 21); fill(26, 17, 31, 21);
+  [4, 12, 22].forEach(x => m[16][x] = '.');
+  m[16][28] = 'L';
+  m[19][15] = 'S';
+  m[5][32] = 'E';
+  // decorations
+  [4, 12, 22, 29].forEach(x => m[0][x] = 'W');
+  [5, 13, 27].forEach(x => m[22][x] = 'W');
+  m[10][0] = 'W'; m[18][0] = 'W'; m[10][32] = 'W'; m[19][32] = 'W';
+  [[6, 2], [14, 2], [20, 2], [7, 10], [14, 10], [20, 10], [27, 10], [8, 19], [25, 19], [7, 4], [20, 4], [6, 7], [26, 7], [14, 13], [10, 16], [19, 16]]
+    .forEach(([x, y]) => m[y][x] = 'C');
+  return m;
+}
+const isWall = c => c === '#' || c === 'C' || c === 'W' || c === 'S' || c === 'E';
+const tileAt = (x, y) => (x < 0 || y < 0 || x >= MW || y >= MH) ? '#' : M[y | 0][x | 0];
+
+const TOTAL = 6;
+const CHIP_SPOTS = [[10, 2], [24, 2], [3, 10], [23, 10], [11, 19], [29, 19]];
+const ITEM_SPOTS = [[17, 2], [30, 2], [10, 10], [30, 9], [4, 18], [22, 20], [18, 12], [5, 8]];
+const SNACK_SPOTS = [[2, 3], [26, 1], [12, 9], [13, 20]];
+
+const ITEMS = {
+  freeze: { name: 'Freeze Ray', emoji: '❄️' },
+  decoy: { name: 'Hologram Decoy', emoji: '👤' },
+  boots: { name: 'Rocket Boots', emoji: '🚀' },
+  invis: { name: 'Invisibility Watch', emoji: '⌚' },
+  zapper: { name: 'Drone Zapper', emoji: '⚡' },
+  map: { name: 'Space Map', emoji: '🗺️' },
+  pizza: { name: 'Space Pizza', emoji: '🍕', snack: true },
+  cookie: { name: 'Star Cookie', emoji: '🍪', snack: true },
+  icecream: { name: 'Astronaut Ice Cream', emoji: '🍦', snack: true },
+  jelly: { name: 'Alien Jelly', emoji: '🟢', snack: true },
+};
+
+const QUESTIONS = [
+  ['Which planet do we live on?', 'Earth', 'Mars', 'Jupiter'],
+  ['What is the Sun?', 'A star', 'A planet', 'A moon'],
+  ['Which planet has big, beautiful rings?', 'Saturn', 'Mars', 'Mercury'],
+  ['Which planet is called the Red Planet?', 'Mars', 'Neptune', 'Earth'],
+  ['What is the biggest planet?', 'Jupiter', 'Mercury', 'Mars'],
+  ['What goes around and around the Earth?', 'The Moon', 'Saturn', 'A rainbow'],
+  ['Who flies rockets into space?', 'Astronauts', 'Chefs', 'Firefighters'],
+  ['Which planet is closest to the Sun?', 'Mercury', 'Neptune', 'Earth'],
+  ['How many planets are in our solar system?', '8', '3', '20'],
+  ['What do astronauts wear in space?', 'Space suits', 'Swimsuits', 'Pajamas'],
+  ['Stars that make a picture in the sky are called a...', 'Constellation', 'Volcano', 'Rainbow'],
+  ['Where did astronauts first walk in 1969?', 'On the Moon', 'On Mars', 'On the Sun'],
+  ['Is the Sun hot or cold?', 'Super hot', 'Super cold', 'Just a little warm'],
+  ['What pulls things down to the ground?', 'Gravity', 'Wind', 'Clouds'],
+  ['A shooting star is really a...', 'Space rock burning up', 'Star falling down', 'Firework'],
+  ['A space rock with a long icy tail is a...', 'Comet', 'Cloud', 'Kite'],
+  ['What shape is the Earth?', 'Round like a ball', 'Flat like a pizza', 'Square like a box'],
+  ['Which is bigger?', 'The Sun', 'The Earth', 'They are the same'],
+  ['What do rockets need to blast off?', 'Fuel', 'Sand', 'Glue'],
+  ['Where is the International Space Station?', 'Going around Earth', 'On the Moon', 'Under the sea'],
+  ['Which planet has a giant red storm spot?', 'Jupiter', 'Earth', 'Venus'],
+  ['A robot car that explores Mars is called a...', 'Rover', 'Scooter', 'Boat'],
+  ['What makes day and night?', 'The Earth spinning', 'The Moon turning off', 'Clouds moving'],
+  ['What color does the Earth look from space?', 'Blue, green and white', 'Pink and orange', 'All black'],
+  ['What is a galaxy?', 'A giant group of stars', 'A kind of candy', 'A big rock'],
+];
+
+// ================= Sound =================
+const Snd = {
+  ctx: null, master: null, on: true, whirGain: null, whirOsc: null,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    try {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      this.master = this.ctx.createGain(); this.master.gain.value = this.on ? 0.5 : 0; this.master.connect(this.ctx.destination);
+      // spooky background hum
+      const hum = this.ctx.createOscillator(), hf = this.ctx.createBiquadFilter(), hg = this.ctx.createGain();
+      hum.type = 'sawtooth'; hum.frequency.value = 55; hf.type = 'lowpass'; hf.frequency.value = 180; hg.gain.value = 0.05;
+      hum.connect(hf); hf.connect(hg); hg.connect(this.master); hum.start();
+      // Mr. Bolt's wheels (louder when he is close)
+      this.whirOsc = this.ctx.createOscillator(); const wf = this.ctx.createBiquadFilter(); this.whirGain = this.ctx.createGain();
+      this.whirOsc.type = 'square'; this.whirOsc.frequency.value = 70; wf.type = 'lowpass'; wf.frequency.value = 500; this.whirGain.gain.value = 0;
+      this.whirOsc.connect(wf); wf.connect(this.whirGain); this.whirGain.connect(this.master); this.whirOsc.start();
+    } catch (e) { this.ctx = null; }
+  },
+  setOn(v) {
+    this.on = v;
+    if (this.master) this.master.gain.value = v ? 0.5 : 0;
+    if (!v && window.speechSynthesis) speechSynthesis.cancel();
+  },
+  tone(f, d, type = 'square', v = 0.15, slide = 0, delay = 0) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + delay, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f + slide), t + d);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + d + 0.05);
+  },
+  pickup() { this.tone(660, .1); this.tone(990, .15, 'square', .12, 0, .08); },
+  right() { this.tone(523, .12, 'triangle', .2); this.tone(659, .12, 'triangle', .2, 0, .1); this.tone(784, .25, 'triangle', .2, 0, .2); },
+  wrong() { this.tone(220, .4, 'sawtooth', .2, -120); this.tone(110, .5, 'square', .12, 0, .15); },
+  bonk() { this.tone(160, .15, 'square', .25, -60); },
+  zap() { this.tone(1200, .3, 'sawtooth', .15, -1000); },
+  beep() { this.tone(1400, .07, 'square', .08); },
+  boo() { this.tone(300, .9, 'sine', .25, -200); this.tone(450, .9, 'sine', .15, -300, .1); },
+  secret() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, .2, 'triangle', .15, 0, i * .1)); },
+  whisper() { this.tone(700, .8, 'sine', .04, -300); },
+  setWhir(level, speed) {
+    if (!this.whirGain) return;
+    this.whirGain.gain.setTargetAtTime(level * 0.12, this.ctx.currentTime, 0.1);
+    this.whirOsc.frequency.setTargetAtTime(50 + speed * 25, this.ctx.currentTime, 0.1);
+  },
+};
+function say(text) {
+  if (!Snd.on || !window.speechSynthesis) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.pitch = 0.3; u.rate = 0.95;
+    speechSynthesis.speak(u);
+  } catch (e) { /* speech not available */ }
+}
+
+// ================= Sketchy art =================
+const TS = 64;
+function sketch(ctx, r) {
+  const j = () => (r() - 0.5);
+  return {
+    line(x1, y1, x2, y2, w = 1.4) {
+      for (let k = 0; k < 2; k++) {
+        ctx.beginPath(); ctx.moveTo(x1 + j() * w, y1 + j() * w);
+        ctx.quadraticCurveTo((x1 + x2) / 2 + j() * w * 1.6, (y1 + y2) / 2 + j() * w * 1.6, x2 + j() * w, y2 + j() * w);
+        ctx.stroke();
+      }
+    },
+    rect(x, y, w, h, s = 1.4) { this.line(x, y, x + w, y, s); this.line(x + w, y, x + w, y + h, s); this.line(x + w, y + h, x, y + h, s); this.line(x, y + h, x, y, s); },
+    box(x, y, w, h, col) {
+      ctx.fillStyle = col; ctx.beginPath();
+      ctx.moveTo(x + j(), y + j()); ctx.lineTo(x + w + j(), y + j()); ctx.lineTo(x + w + j(), y + h + j()); ctx.lineTo(x + j(), y + h + j());
+      ctx.closePath(); ctx.fill();
+    },
+    ring(cx, cy, rad, w = 1) {
+      for (let k = 0; k < 2; k++) {
+        ctx.beginPath(); const o = r() * 6;
+        for (let i = 0; i <= 16; i++) { const a = o + i / 16 * Math.PI * 2, rr = rad + j() * w; const X = cx + Math.cos(a) * rr, Y = cy + Math.sin(a) * rr; i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }
+        ctx.stroke();
+      }
+    },
+    blob(cx, cy, rx, ry, col) {
+      ctx.fillStyle = col; ctx.beginPath();
+      for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI * 2; const X = cx + Math.cos(a) * (rx + j() * .9), Y = cy + Math.sin(a) * ((ry || rx) + j() * .9); i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y); }
+      ctx.closePath(); ctx.fill();
+    },
+  };
+}
+function makeArt(seed, draw) {
+  const c = document.createElement('canvas'); c.width = TS; c.height = TS;
+  const ctx = c.getContext('2d'); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const r = seeded(seed);
+  draw(ctx, sketch(ctx, r), r);
+  return { canvas: c, data: new Uint32Array(ctx.getImageData(0, 0, TS, TS).data.buffer) };
+}
+const frames2 = (seed, draw) => [makeArt(seed, draw), makeArt(seed + 777, draw)];
+
+function wallBase(ctx, s, r) {
+  ctx.fillStyle = '#1b1145'; ctx.fillRect(0, 0, 64, 64);
+  for (let i = 0; i < 140; i++) { ctx.fillStyle = r() < .5 ? '#251a62' : '#120b33'; ctx.fillRect(r() * 64 | 0, r() * 64 | 0, 2, 1); }
+  ctx.strokeStyle = '#3d2c90'; ctx.lineWidth = 1;
+  s.line(0, 18, 64, 18); s.line(0, 46, 64, 46);
+  s.line(32, 0, 32, 18); s.line(16, 46, 16, 64); s.line(48, 46, 48, 64);
+  ctx.fillStyle = 'rgba(79,216,255,.3)'; ctx.fillRect(0, 26, 64, 10);
+  ctx.fillStyle = '#4fd8ff'; ctx.fillRect(0, 30, 64, 2);
+  ctx.strokeStyle = '#b26bff'; s.line(0, 61, 64, 61); s.line(0, 3, 64, 3);
+}
+const TEX = {};
+function buildTextures() {
+  TEX['#'] = makeArt(11, wallBase);
+  TEX.posters = [
+    makeArt(21, (ctx, s, r) => { // Saturn poster
+      wallBase(ctx, s, r); s.box(14, 8, 36, 34, '#e9dcff'); ctx.strokeStyle = '#4a2a9a'; s.rect(14, 8, 36, 34);
+      s.blob(32, 25, 8, 8, '#f2b84b'); ctx.strokeStyle = '#a05a20'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(32, 25, 14, 4, -0.3, 0, Math.PI * 2); ctx.stroke();
+    }),
+    makeArt(22, (ctx, s, r) => { // rocket poster
+      wallBase(ctx, s, r); s.box(16, 8, 32, 36, '#ffe9f5'); ctx.strokeStyle = '#4a2a9a'; s.rect(16, 8, 32, 36);
+      s.box(28, 14, 8, 18, '#ff5e7a'); ctx.fillStyle = '#ff5e7a'; ctx.beginPath(); ctx.moveTo(28, 14); ctx.lineTo(32, 9); ctx.lineTo(36, 14); ctx.fill();
+      s.blob(32, 20, 2, 2, '#4fd8ff'); s.box(25, 28, 3, 6, '#b26bff'); s.box(36, 28, 3, 6, '#b26bff'); s.blob(32, 37, 3, 4, '#ffb03b');
+    }),
+    makeArt(23, (ctx, s, r) => { // "2+2" robot class rules poster
+      wallBase(ctx, s, r); s.box(12, 8, 40, 34, '#dff7ff'); ctx.strokeStyle = '#4a2a9a'; s.rect(12, 8, 40, 34);
+      ctx.fillStyle = '#3a1a7a'; ctx.font = 'bold 9px monospace'; ctx.fillText('RULES', 18, 18);
+      ctx.fillStyle = '#ff4d5e'; ctx.font = 'bold 7px monospace'; ctx.fillText('NO RUN', 18, 28); ctx.fillText('NO OOPS', 17, 37);
+    }),
+  ];
+  TEX.W = makeArt(31, (ctx, s, r) => {
+    wallBase(ctx, s, r); s.box(6, 7, 52, 42, '#05020f');
+    for (let i = 0; i < 30; i++) { ctx.fillStyle = r() < .7 ? '#ffffff' : '#9fdcff'; ctx.fillRect(7 + r() * 50 | 0, 8 + r() * 40 | 0, 1, 1); }
+    s.blob(44, 18, 6, 6, '#6b5bff'); s.blob(42, 16, 2, 2, '#a99cff');
+    ctx.strokeStyle = '#4fd8ff'; ctx.lineWidth = 2; s.rect(6, 7, 52, 42); s.line(32, 7, 32, 49);
+  });
+  TEX.S = makeArt(41, (ctx, s, r) => {
+    wallBase(ctx, s, r); ctx.strokeStyle = '#05020f'; ctx.lineWidth = 1.5;
+    s.line(40, 64, 44, 52, .6); s.line(44, 52, 39, 44, .6); s.line(39, 44, 45, 36, .6); s.line(45, 36, 42, 30, .6);
+    ctx.fillStyle = 'rgba(180,230,255,.5)'; ctx.fillRect(43, 50, 1, 1);
+  });
+  const elevator = open => (ctx, s, r) => {
+    ctx.fillStyle = '#2b2156'; ctx.fillRect(0, 0, 64, 64);
+    const g = ctx.createLinearGradient(8, 0, 56, 0); g.addColorStop(0, '#8d87b8'); g.addColorStop(.5, '#d9d6f2'); g.addColorStop(1, '#8d87b8');
+    ctx.fillStyle = g; ctx.fillRect(8, 14, 48, 50);
+    ctx.strokeStyle = '#4fd8ff'; ctx.lineWidth = 2; s.rect(7, 13, 50, 51); ctx.strokeStyle = '#3b3270'; s.line(32, 14, 32, 64);
+    ctx.fillStyle = open ? '#4dff88' : '#ff3355'; ctx.fillRect(26, 3, 12, 7);
+    ctx.fillStyle = '#120835'; ctx.font = 'bold 7px monospace'; ctx.fillText('EXIT', 25, 9);
+    ctx.fillStyle = open ? '#4dff88' : '#ff3355'; ctx.font = 'bold 10px monospace'; ctx.fillText('▼', 13, 40); ctx.fillText('▼', 43, 40);
+  };
+  TEX.E0 = makeArt(51, elevator(false));
+  TEX.E1 = makeArt(52, elevator(true));
+}
+function texFor(ch, mx, my) {
+  if (ch === 'C') return TEX.posters[(mx * 7 + my * 3) % 3].data;
+  if (ch === 'W') return TEX.W.data;
+  if (ch === 'S') return TEX.S.data;
+  if (ch === 'E') return (G.chips >= TOTAL ? TEX.E1 : TEX.E0).data;
+  return TEX['#'].data;
+}
+
+const SPR = {};
+function drawBolt(face, frozen) {
+  return (ctx, s, r) => {
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#cfcfe6'; s.line(32, 3, 32, 11); s.blob(32, 4, 3, 3, face === 2 ? '#ff3355' : '#ffdd44');
+    s.box(13, 10, 38, 25, '#7d7a9c'); ctx.strokeStyle = '#1d1440'; s.rect(13, 10, 38, 25);
+    s.box(17, 13, 30, 19, ['#0c3d2a', '#3d350c', '#4a0c14'][face]);
+    ctx.strokeStyle = ['#5dff9d', '#ffe14d', '#ff4d5e'][face]; ctx.lineWidth = 2;
+    if (face === 0) { s.line(21, 22, 24, 18, .6); s.line(24, 18, 27, 22, .6); s.line(37, 22, 40, 18, .6); s.line(40, 18, 43, 22, .6); s.line(25, 26, 32, 29, .6); s.line(32, 29, 39, 26, .6); }
+    else if (face === 1) { s.line(21, 21, 28, 21, .6); s.line(36, 21, 43, 21, .6); s.line(25, 28, 39, 28, .6); }
+    else { s.line(20, 17, 28, 21, .6); s.line(44, 17, 36, 21, .6); s.blob(24, 22, 1.5, 1.5, '#ff4d5e'); s.blob(40, 22, 1.5, 1.5, '#ff4d5e');
+      s.line(23, 29, 27, 26, .5); s.line(27, 26, 31, 29, .5); s.line(31, 29, 35, 26, .5); s.line(35, 26, 39, 29, .5); s.line(39, 29, 42, 26, .5); }
+    ctx.lineWidth = 1.5;
+    s.box(28, 35, 8, 3, '#4a4566');
+    s.box(15, 38, 34, 16, '#5d518f'); ctx.strokeStyle = '#1d1440'; s.rect(15, 38, 34, 16);
+    s.box(30, 39, 4, 9, '#4fd8ff'); s.blob(21, 44, 2, 2, '#ffdd44'); s.blob(43, 44, 2, 2, '#ff5e7a');
+    ctx.strokeStyle = '#b6b3d6'; ctx.lineWidth = 2; s.line(15, 41, 6, 50); s.line(49, 41, 58, 50);
+    ctx.lineWidth = 1.5; s.ring(6, 51, 2.5); s.ring(58, 51, 2.5);
+    s.box(12, 54, 40, 8, '#24203a');
+    ['#8a86a8', '#8a86a8', '#8a86a8'].forEach((c, i) => s.blob(19 + i * 13, 58, 3.5, 3.5, c));
+    if (frozen) { ctx.fillStyle = 'rgba(160,230,255,.62)'; ctx.fillRect(8, 6, 48, 57); ctx.strokeStyle = '#e9fbff'; s.rect(8, 6, 48, 57); s.line(14, 14, 22, 24); s.line(44, 40, 52, 50); }
+  };
+}
+function buildSprites() {
+  SPR.bolt = [0, 1, 2].map(f => frames2(100 + f, drawBolt(f, false)));
+  SPR.boltIce = frames2(110, drawBolt(1, true));
+  SPR.cleaner = frames2(120, (ctx, s) => {
+    ctx.lineWidth = 1.5; s.blob(32, 56, 22, 7, '#d8d6ee'); ctx.strokeStyle = '#2a2050'; s.ring(32, 56, 1); ctx.beginPath(); ctx.ellipse(32, 56, 22, 7, 0, 0, Math.PI * 2); ctx.stroke();
+    s.blob(32, 51, 14, 5, '#9fe8ff'); ctx.fillStyle = '#120835'; ctx.fillRect(25, 49, 3, 3); ctx.fillRect(36, 49, 3, 3);
+    ctx.strokeStyle = '#ffdd44'; s.line(10, 60, 4, 63, .8); s.line(54, 60, 60, 63, .8); s.line(12, 62, 8, 64, .8);
+  });
+  SPR.lunch = frames2(130, (ctx, s) => {
+    ctx.lineWidth = 1.5;
+    s.blob(32, 9, 11, 6, '#ffffff'); s.box(24, 9, 16, 7, '#ffffff');
+    s.box(16, 16, 32, 20, '#e07a3a'); ctx.strokeStyle = '#3a1a10'; s.rect(16, 16, 32, 20);
+    s.box(20, 19, 24, 12, '#1a0f30'); ctx.fillStyle = '#ffe14d'; ctx.font = 'bold 7px monospace'; ctx.fillText('SNACK?', 21, 28);
+    s.box(18, 36, 28, 18, '#c96a30'); s.box(8, 38, 48, 3, '#cfcfe6'); s.blob(32, 37, 7, 2, '#ffffff');
+    s.box(16, 54, 32, 8, '#3a2a40'); s.blob(22, 59, 3, 3, '#888'); s.blob(42, 59, 3, 3, '#888');
+  });
+  SPR.principal = frames2(140, (ctx, s) => {
+    ctx.lineWidth = 1.5; ctx.strokeStyle = '#7dffb0';
+    s.line(24, 10, 18, 2); s.line(40, 10, 46, 2); s.blob(18, 2, 2, 2, '#ff5ef0'); s.blob(46, 2, 2, 2, '#ff5ef0');
+    s.blob(32, 18, 14, 11, '#6fe08a'); ctx.strokeStyle = '#174a26'; s.ring(32, 18, 13, 1.5);
+    [24, 32, 40].forEach(x => { s.blob(x, 16, 3.2, 3.6, '#ffffff'); s.blob(x, 17, 1.6, 1.6, '#000'); });
+    ctx.strokeStyle = '#174a26'; s.line(27, 24, 37, 24, .5);
+    s.box(20, 29, 24, 22, '#3a2470'); s.box(30, 29, 4, 12, '#ff4d5e'); s.box(27, 29, 10, 3, '#e9e4ff');
+    ctx.strokeStyle = '#6fe08a'; ctx.lineWidth = 3; s.line(20, 32, 12, 46); s.line(44, 32, 52, 46);
+    ctx.lineWidth = 3.5; ctx.strokeStyle = '#2a1850'; s.line(27, 51, 26, 63); s.line(37, 51, 38, 63);
+  });
+  const drone = alert => (ctx, s) => {
+    ctx.lineWidth = 2; ctx.strokeStyle = '#9a96b8'; s.line(10, 24, 54, 24);
+    ctx.strokeStyle = '#d9d6f2'; s.line(2, 20, 18, 20, .8); s.line(46, 20, 62, 20, .8);
+    s.blob(32, 32, 14, 10, '#4a4270'); ctx.strokeStyle = '#120835'; ctx.lineWidth = 1.5; s.ring(32, 32, 12);
+    s.blob(32, 33, 6, 6, alert ? '#ff2244' : '#ff8899'); s.blob(32, 33, 2.5, 2.5, '#fff');
+    if (alert) { ctx.strokeStyle = '#ff2244'; s.ring(32, 33, 9, 1.5); }
+  };
+  SPR.drone = frames2(150, drone(false));
+  SPR.droneAlert = frames2(160, drone(true));
+  SPR.ghost = frames2(170, (ctx, s) => {
+    ctx.lineWidth = 1.5;
+    s.blob(32, 18, 11, 12, '#bfe6ff');
+    ctx.fillStyle = '#bfe6ff'; ctx.beginPath(); ctx.moveTo(18, 26);
+    for (let i = 0; i <= 6; i++) ctx.lineTo(18 + i * 28 / 6, 60 + (i % 2 ? -5 : 0));
+    ctx.lineTo(46, 26); ctx.closePath(); ctx.fill();
+    s.blob(27, 17, 2.8, 3.8, '#0b0620'); s.blob(37, 17, 2.8, 3.8, '#0b0620'); s.blob(32, 25, 2.5, 3, '#0b0620');
+    ctx.strokeStyle = '#7ab7ff'; s.line(22, 8, 42, 8); s.box(20, 6, 24, 4, '#7ab7ff');
+  });
+  SPR.chip = frames2(180, (ctx, s) => {
+    ctx.fillStyle = 'rgba(125,255,176,.35)'; ctx.beginPath(); ctx.arc(32, 32, 26, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) { s.line(20 + i * 8, 10, 20 + i * 8, 18, .6); s.line(20 + i * 8, 46, 20 + i * 8, 54, .6); }
+    s.box(14, 18, 36, 28, '#1f8a4c'); ctx.strokeStyle = '#7dffb0'; s.rect(14, 18, 36, 28); s.box(24, 26, 16, 12, '#0f3d22');
+    ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = 1; s.line(18, 22, 24, 28, .5); s.line(46, 42, 40, 36, .5);
+  });
+  SPR.decoy = frames2(190, (ctx, s) => {
+    s.blob(32, 14, 8, 9, '#6fd6ff'); s.box(22, 24, 20, 22, '#6fd6ff'); s.box(23, 46, 7, 16, '#6fd6ff'); s.box(34, 46, 7, 16, '#6fd6ff');
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; for (let y = 6; y < 62; y += 5) s.line(20, y, 44, y, .4);
+  });
+  SPR.items = {};
+  for (const [key, it] of Object.entries(ITEMS)) {
+    SPR.items[key] = frames2(200 + key.length * 13, (ctx, s) => {
+      ctx.fillStyle = it.snack ? 'rgba(255,200,90,.35)' : 'rgba(178,107,255,.4)'; ctx.beginPath(); ctx.arc(32, 32, 27, 0, 7); ctx.fill();
+      ctx.strokeStyle = it.snack ? '#ffd34d' : '#b26bff'; ctx.lineWidth = 2; s.ring(32, 32, 26, 2);
+      ctx.font = '34px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(it.emoji, 32, 34);
+    });
+  }
+}
+
+// ================= Game state =================
+const canvas = document.getElementById('screen');
+const cx = canvas.getContext('2d');
+let SW = 320, SH = 200, img, buf, zbuf;
+function resize() {
+  SH = 200;
+  SW = Math.max(240, Math.min(440, Math.round(SH * innerWidth / innerHeight)));
+  canvas.width = SW; canvas.height = SH;
+  img = cx.createImageData(SW, SH); buf = new Uint32Array(img.data.buffer); zbuf = new Float32Array(SW);
+}
+addEventListener('resize', resize);
+
+let G, P, FLOORS, HALLS;
+function newGame() {
+  M = buildMap();
+  FLOORS = []; HALLS = [];
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) if (M[y][x] === '.' && !(x >= 16 && x <= 18 && y >= 17)) {
+    FLOORS.push([x, y]); if (y === 5 || y === 6 || y === 14 || y === 15) HALLS.push([x, y]);
+  }
+  P = { x: 2.5, y: 5.5, a: 0 };
+  G = {
+    state: 'play', t: 0, chips: 0, right: 0, wrong: 0, inv: [], pickups: [], drones: [], decoy: null,
+    boltBoot: 20, bootsUntil: 0, invisUntil: 0, mapUntil: 0, darkUntil: 0, frozenUntil: 0, alertUntil: 0, alertPos: null,
+    pushT: 0, pushVX: 0, pushVY: 0, ghostFound: false, secret: false, whisperSaid: false, msgT: 0, bumpCool: 0, lastBeep: 0,
+    usedQ: shuffle(QUESTIONS.map((_, i) => i)),
+    bolt: { x: 17.5, y: 10.5, mode: 'boot', tgt: null },
+    cleaner: { x: 10.5, y: 14.5, tgt: null, cool: 0 },
+    principal: { x: 25.5, y: 6.5, tgt: null, spawnT: 14, seeCool: 0 },
+    lunch: { x: 28.5, y: 16.5, fed: false },
+    ghost: { hx: 17.5, hy: 19, x: 17.5, y: 19, hiddenUntil: 0 },
+  };
+  CHIP_SPOTS.forEach(([x, y]) => G.pickups.push({ kind: 'chip', x: x + .5, y: y + .5 }));
+  const types = shuffle(['freeze', 'decoy', 'boots', 'invis', 'zapper', 'map', 'freeze', 'boots']);
+  ITEM_SPOTS.forEach(([x, y], i) => G.pickups.push({ kind: 'item', item: types[i], x: x + .5, y: y + .5 }));
+  const snacks = shuffle(['pizza', 'cookie', 'icecream', 'jelly']);
+  SNACK_SPOTS.forEach(([x, y], i) => G.pickups.push({ kind: 'item', item: snacks[i], x: x + .5, y: y + .5 }));
+  renderSlots();
+  showMsg('Find the 6 data chips 💾 before Mr. Bolt wakes up!', 5);
+}
+
+// ================= Movement & pathfinding =================
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const solidAt = (x, y) => tileAt(x, y) !== '.';
+const blocked = (x, y, r) => solidAt(x - r, y - r) || solidAt(x + r, y - r) || solidAt(x - r, y + r) || solidAt(x + r, y + r);
+function movePlayer(dx, dy) {
+  const r = 0.22;
+  if (!blocked(P.x + dx, P.y, r)) P.x += dx; else bumped(P.x + dx + Math.sign(dx) * r, P.y);
+  if (!blocked(P.x, P.y + dy, r)) P.y += dy; else bumped(P.x, P.y + dy + Math.sign(dy) * r);
+}
+function bumped(x, y) {
+  const c = tileAt(x, y);
+  if (c === 'S') openSecret(x | 0, y | 0);
+  else if (c === 'E') useElevator();
+  else if (c === 'L') feedLunch();
+}
+function flowField(tx, ty) {
+  const d = new Int16Array(MW * MH).fill(-1), q = [ty * MW + tx];
+  d[q[0]] = 0;
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h], x = i % MW, y = (i / MW) | 0;
+    for (const [ax, ay] of DIRS) {
+      const nx = x + ax, ny = y + ay, j = ny * MW + nx;
+      if (nx < 0 || ny < 0 || nx >= MW || ny >= MH || d[j] >= 0 || M[ny][nx] !== '.') continue;
+      d[j] = d[i] + 1; q.push(j);
+    }
+  }
+  return d;
+}
+// Moves e toward (tx,ty) along the halls. Returns true when it got there (or can't).
+function walkTo(e, tx, ty, speed, dt) {
+  const gx = tx | 0, gy = ty | 0;
+  if (tileAt(gx, gy) !== '.') return true;
+  if (e.fx !== gx || e.fy !== gy || !e.field) { e.field = flowField(gx, gy); e.fx = gx; e.fy = gy; e.wp = null; }
+  const step = speed * dt, cxT = e.x | 0, cyT = e.y | 0;
+  if (cxT === gx && cyT === gy && !e.wp) {
+    const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
+    if (d <= step) { e.x = tx; e.y = ty; return true; }
+    e.x += dx / d * step; e.y += dy / d * step; return false;
+  }
+  if (!e.wp) {
+    let best = null, bd = e.field[cyT * MW + cxT]; if (bd < 0) bd = 1e9;
+    for (const [ax, ay] of DIRS) { const v = e.field[(cyT + ay) * MW + cxT + ax]; if (v >= 0 && v < bd) { bd = v; best = [cxT + ax, cyT + ay]; } }
+    if (!best) return true;
+    e.wp = { x: best[0] + .5, y: best[1] + .5 };
+  }
+  const dx = e.wp.x - e.x, dy = e.wp.y - e.y, d = Math.hypot(dx, dy);
+  if (d <= step) { e.x = e.wp.x; e.y = e.wp.y; e.wp = null; } else { e.x += dx / d * step; e.y += dy / d * step; }
+  return false;
+}
+function canSee(a, b, maxD) {
+  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+  if (d > maxD) return false;
+  const n = Math.ceil(d * 5);
+  for (let i = 1; i < n; i++) if (isWall(tileAt(a.x + dx * i / n, a.y + dy * i / n))) return false;
+  return true;
+}
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const randomTile = list => { const [x, y] = pick(list); return { x: x + .5, y: y + .5 }; };
+const invisible = () => G.invisUntil > G.t;
+
+// ================= Characters =================
+function boltFace() { return G.wrong >= 3 || G.chips >= TOTAL ? 2 : (G.wrong >= 1 || G.bolt.mode === 'chase') ? 1 : 0; }
+function boltSpeed() { return Math.min(3.8, 1.4 + G.wrong * 0.35 + (G.chips >= TOTAL ? 0.5 : 0)); }
+function updateBolt(dt) {
+  const b = G.bolt;
+  if (b.mode === 'boot') {
+    G.boltBoot -= dt;
+    if (G.boltBoot <= 0) { b.mode = 'wander'; showMsg('🤖 MR. BOLT IS AWAKE! Class is in session...', 4); say('Class is in session.'); Snd.tone(120, .8, 'sawtooth', .2, 200); }
+    return;
+  }
+  if (G.frozenUntil > G.t) return;
+  let speed = boltSpeed();
+  if (G.decoy && G.decoy.until > G.t) {
+    b.mode = 'chase'; speed *= 1.2;
+    walkTo(b, G.decoy.x, G.decoy.y, speed, dt);
+    if (dist(b, G.decoy) < 0.6) { G.decoy = null; showMsg('👤 Mr. Bolt grabbed the hologram... it fizzled away!', 3); Snd.zap(); }
+    return;
+  }
+  if (!invisible() && canSee(b, P, 9)) {
+    if (b.mode !== 'chase') Snd.tone(880, .15, 'square', .12, 300);
+    b.mode = 'chase'; b.tgt = { x: P.x, y: P.y }; speed *= 1.2;
+  } else if (G.alertUntil > G.t && G.alertPos) {
+    b.mode = 'chase'; b.tgt = { ...G.alertPos }; speed *= 1.2;
+  } else if (b.mode === 'chase') {
+    b.mode = 'search';
+  }
+  if (!b.tgt) b.tgt = randomTile(FLOORS);
+  if (walkTo(b, b.tgt.x, b.tgt.y, speed, dt)) { b.tgt = null; if (b.mode !== 'chase') b.mode = 'wander'; }
+  if (dist(b, P) < 0.6) lose();
+}
+function updateCleaner(dt) {
+  const c = G.cleaner;
+  if (!c.tgt) c.tgt = randomTile(HALLS);
+  const ox = c.x, oy = c.y;
+  if (walkTo(c, c.tgt.x, c.tgt.y, 1.6, dt)) c.tgt = null;
+  if (c.x !== ox || c.y !== oy) { c.vx = c.x - ox; c.vy = c.y - oy; }
+  if (dist(c, P) < 0.6 && G.t > c.cool) {
+    let dx = P.x - c.x, dy = P.y - c.y, d = Math.hypot(dx, dy) || 1;
+    G.pushVX = dx / d * 6; G.pushVY = dy / d * 6; G.pushT = 0.3; c.cool = G.t + 3;
+    Snd.bonk(); showMsg('🧹 BONK! The cleaning bot bumped you away!', 2.5);
+  }
+}
+function updatePrincipal(dt) {
+  const p = G.principal;
+  if (!p.tgt) p.tgt = randomTile(FLOORS);
+  if (walkTo(p, p.tgt.x, p.tgt.y, 1.1, dt)) p.tgt = null;
+  p.spawnT -= dt;
+  if (p.spawnT <= 0) { p.spawnT = 16; spawnDrone(); }
+  if (G.bolt.mode !== 'boot' && !invisible() && G.t > p.seeCool && canSee(p, P, 6)) {
+    p.seeCool = G.t + 8;
+    spawnDrone();
+    showMsg('👽 The alien principal saw you and sent an evil drone!', 3);
+    Snd.tone(300, .3, 'sawtooth', .15, 400);
+  }
+}
+function spawnDrone() {
+  if (G.drones.length >= 3 || G.bolt.mode === 'boot') return;
+  G.drones.push({ x: G.principal.x, y: G.principal.y, tgt: null, alert: false, until: G.t + 45, said: false });
+}
+function updateDrones(dt) {
+  for (const d of G.drones) {
+    const sees = !invisible() && canSee(d, P, 7);
+    d.alert = sees;
+    if (sees) {
+      G.alertPos = { x: P.x, y: P.y }; G.alertUntil = G.t + 3;
+      if (!d.said) { d.said = true; showMsg('🛸 An evil drone spotted you! It\'s telling Mr. Bolt where you are!', 3); }
+      if (G.t - G.lastBeep > 0.5) { G.lastBeep = G.t; Snd.beep(); }
+      if (dist(d, P) > 1.8) walkTo(d, P.x, P.y, 2.4, dt);
+    } else {
+      if (!d.tgt) d.tgt = randomTile(FLOORS);
+      if (walkTo(d, d.tgt.x, d.tgt.y, 2.0, dt)) d.tgt = null;
+    }
+  }
+  G.drones = G.drones.filter(d => d.until > G.t);
+}
+function updateGhost(dt) {
+  const g = G.ghost;
+  g.x = g.hx + Math.sin(G.t * 0.7) * 0.6; g.y = g.hy + Math.cos(G.t * 0.5) * 1.2;
+  if (g.hiddenUntil > G.t || M[19][15] === 'S') return;
+  if (dist(g, P) < 1.3) ghostEncounter();
+}
+function ghostEncounter() {
+  const first = !G.ghostFound;
+  G.ghostFound = true;
+  if (first && G.chips < TOTAL) G.secret = true;
+  G.ghost.hiddenUntil = G.t + 25;
+  const intro = first ? '👻 You found the ghost student! ' : '👻 The ghost is back! ';
+  const flash = document.getElementById('flash'); flash.style.transition = 'none'; flash.style.opacity = .7;
+  requestAnimationFrame(() => { flash.style.transition = 'opacity .8s'; flash.style.opacity = 0; });
+  Snd.boo();
+  if (Math.random() < 0.5) {
+    const helpful = ['item', 'map', 'freeze'];
+    const what = pick(G.inv.length >= 3 ? ['map', 'freeze'] : helpful);
+    if (what === 'item') { const it = pick(['freeze', 'decoy', 'boots', 'invis']); G.inv.push(it); renderSlots(); showMsg(intro + 'They giggle and give you a ' + ITEMS[it].emoji + ' ' + ITEMS[it].name + '!', 4.5); }
+    else if (what === 'map') { G.mapUntil = G.t + 12; showMsg(intro + 'They whisper where the data chips are hiding...', 4.5); }
+    else { G.frozenUntil = G.t + 8; showMsg(intro + 'They float off and scare Mr. Bolt stiff! He\'s frozen!', 4.5); }
+  } else {
+    const mean = ['teleport', 'dark', G.inv.length ? 'steal' : 'dark'];
+    const what = pick(mean);
+    if (what === 'teleport') { const t = randomTile(HALLS); P.x = t.x; P.y = t.y; showMsg(intro + 'BOO! They spun you around and you ended up somewhere else!', 4.5); }
+    else if (what === 'dark') { G.darkUntil = G.t + 9; showMsg(intro + 'BOO! They turned off the lights!', 4.5); }
+    else { const it = G.inv.splice(Math.floor(Math.random() * G.inv.length), 1)[0]; renderSlots(); showMsg(intro + 'BOO! They stole your ' + ITEMS[it].emoji + ' ' + ITEMS[it].name + '!', 4.5); }
+  }
+}
+
+// ================= Doing things =================
+function openSecret(x, y) {
+  if (M[y][x] !== 'S') return;
+  M[y][x] = '.';
+  Snd.secret(); showMsg('🤫 A secret passage! Something glows inside...', 4);
+}
+function useElevator() {
+  if (G.bumpCool > G.t) return;
+  G.bumpCool = G.t + 2;
+  if (G.chips < TOTAL) { showMsg(`🛗 ELEVATOR LOCKED. It needs ${TOTAL} data chips. You have ${G.chips}.`, 3); Snd.tone(200, .3, 'square', .15); return; }
+  win();
+}
+function feedLunch() {
+  const L = G.lunch;
+  if (L.fed || G.bumpCool > G.t) return;
+  G.bumpCool = G.t + 1.5;
+  const i = G.inv.findIndex(k => ITEMS[k].snack);
+  if (i < 0) { showMsg('🍔 LUNCH ROBOT: "SNACK PLEASE! NO SNACK, NO ENTRY! BZZT!"', 3.5); Snd.tone(330, .2, 'square', .15, -100); return; }
+  const snack = G.inv.splice(i, 1)[0]; renderSlots();
+  L.fed = true; M[16][28] = '.';
+  showMsg(`🍔 LUNCH ROBOT: "YUM! ${ITEMS[snack].name.toUpperCase()}!" It rolls away to eat.`, 4); Snd.right();
+}
+function interact() {
+  if (dist(P, G.lunch) < 1.7 && !G.lunch.fed) { G.bumpCool = 0; feedLunch(); return; }
+  if (Math.hypot(P.x - 32.5, P.y - 5.5) < 1.8) { G.bumpCool = 0; useElevator(); return; }
+  const fx = P.x + Math.cos(P.a) * 0.8, fy = P.y + Math.sin(P.a) * 0.8;
+  if (tileAt(fx, fy) === 'S') openSecret(fx | 0, fy | 0);
+}
+function useItem(slot) {
+  const it = G.inv[slot];
+  if (!it) return;
+  const b = G.bolt;
+  switch (it) {
+    case 'freeze': {
+      if (b.mode === 'boot' || !inView(b, 12)) { showMsg('❄️ Mr. Bolt isn\'t in front of you! Aim the freeze ray at him.', 2.5); return; }
+      G.frozenUntil = G.t + 7; Snd.zap(); showMsg('❄️ ZAP! Mr. Bolt is frozen solid!', 3); break;
+    }
+    case 'decoy': G.decoy = { x: P.x, y: P.y, until: G.t + 9 }; Snd.tone(500, .4, 'sine', .15, 400); showMsg('👤 You dropped a hologram of yourself. Mr. Bolt will chase it!', 3); break;
+    case 'boots': G.bootsUntil = G.t + 8; Snd.tone(200, .6, 'sawtooth', .15, 600); showMsg('🚀 WHOOSH! Rocket boots on!', 2.5); break;
+    case 'invis': G.invisUntil = G.t + 9; Snd.tone(900, .5, 'sine', .12, -600); showMsg('⌚ You are invisible! Robots and drones can\'t see you.', 3); break;
+    case 'zapper': {
+      const hit = G.drones.filter(d => canSee(P, d, 10));
+      if (!hit.length) { showMsg('⚡ No drones nearby to zap.', 2.5); return; }
+      G.drones = G.drones.filter(d => !hit.includes(d)); Snd.zap();
+      showMsg(`⚡ ZZZAP! You knocked ${hit.length} drone${hit.length > 1 ? 's' : ''} out of the air!`, 3); break;
+    }
+    case 'map': G.mapUntil = G.t + 12; Snd.pickup(); showMsg('🗺️ The space map shows where the data chips are!', 3); break;
+    default:
+      if (dist(P, G.lunch) < 1.7 && !G.lunch.fed) { G.bumpCool = 0; feedLunch(); return; }
+      showMsg(ITEMS[it].emoji + ' Save that snack for the lunch robot!', 2.5); return;
+  }
+  G.inv.splice(slot, 1); renderSlots();
+}
+function inView(e, maxD) {
+  if (!canSee(P, e, maxD)) return false;
+  let da = Math.atan2(e.y - P.y, e.x - P.x) - P.a;
+  da = Math.atan2(Math.sin(da), Math.cos(da));
+  return Math.abs(da) < 0.6;
+}
+function checkPickups() {
+  for (const p of G.pickups) {
+    if (p.gone || dist(p, P) > 0.55) continue;
+    if (p.kind === 'chip') { p.gone = true; Snd.pickup(); startQuiz(); return; }
+    if (G.inv.length >= 3) {
+      if (G.bumpCool < G.t) { G.bumpCool = G.t + 2; showMsg('🎒 Your backpack is full! Use an item (1, 2, 3) first.', 2.5); }
+      continue;
+    }
+    p.gone = true; G.inv.push(p.item); renderSlots(); Snd.pickup();
+    showMsg(`You got ${ITEMS[p.item].emoji} ${ITEMS[p.item].name}!`, 2.5);
+  }
+}
+
+// ================= Quiz =================
+const quizEl = document.getElementById('quizScreen');
+let quizAnswered = false, currentQ = null;
+function startQuiz() {
+  G.state = 'quiz';
+  if (document.pointerLockElement) document.exitPointerLock();
+  keysClear();
+  const q = QUESTIONS[G.usedQ.pop()];
+  currentQ = { text: q[0], right: q[1], options: shuffle(q.slice(1)) };
+  quizAnswered = false;
+  document.getElementById('quizQ').textContent = currentQ.text;
+  const box = document.getElementById('quizAnswers'); box.innerHTML = '';
+  currentQ.options.forEach((o, i) => {
+    const b = document.createElement('button'); b.className = 'ans'; b.type = 'button';
+    b.innerHTML = `<b>${i + 1}</b>`; b.appendChild(document.createTextNode(o));
+    b.onclick = () => answerQuiz(i);
+    box.appendChild(b);
+  });
+  drawFace(document.getElementById('quizFace'), boltFace());
+  quizEl.classList.remove('hidden');
+  readQuestion();
+}
+function readQuestion() { say(currentQ.text + ' ' + currentQ.options.map((o, i) => (i + 1) + '. ' + o).join('. ')); }
+function answerQuiz(i) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  const ok = currentQ.options[i] === currentQ.right;
+  const btns = document.querySelectorAll('.ans');
+  btns.forEach((b, k) => { if (currentQ.options[k] === currentQ.right) b.classList.add('right'); else if (k === i) b.classList.add('wrong'); });
+  G.chips++;
+  if (ok) { G.right++; Snd.right(); say('Correct.'); }
+  else { G.wrong++; Snd.wrong(); say('Incorrect.'); }
+  drawFace(document.getElementById('quizFace'), boltFace());
+  setTimeout(() => {
+    quizEl.classList.add('hidden');
+    G.state = 'play';
+    if (G.chips >= TOTAL) {
+      if (G.bolt.mode === 'boot') G.bolt.mode = 'wander';
+      showMsg('💾 ALL DATA CHIPS FOUND! Run to the space elevator at the end of the top hallway!', 6);
+      say('Return to your seat.');
+    } else if (ok) showMsg(`⭐ Correct! ${TOTAL - G.chips} data chip${TOTAL - G.chips > 1 ? 's' : ''} left.`, 3);
+    else showMsg('❌ Wrong! Mr. Bolt\'s wheels spin faster...', 3.5);
+  }, 1500);
+}
+function drawFace(c, face) {
+  const ctx = c.getContext('2d'); ctx.clearRect(0, 0, 64, 64); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(SPR.bolt[face][0].canvas, 0, 0);
+}
+
+// ================= Endings =================
+function fmtTime(t) { const s = Math.floor(t); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function showEnd(title, html) {
+  if (document.pointerLockElement) document.exitPointerLock();
+  keysClear(); Snd.setWhir(0, 0);
+  document.getElementById('endTitle').textContent = title;
+  document.getElementById('endText').innerHTML = html;
+  document.getElementById('endScreen').classList.remove('hidden');
+}
+function lose() {
+  G.state = 'over'; Snd.wrong(); say('Back. To. Your. Seat.');
+  showEnd('🤖 CAUGHT!', `<p>Mr. Bolt rolled up and beeped: <b>"BACK. TO. YOUR. SEAT."</b></p>
+    <p>You found ${G.chips} of ${TOTAL} data chips. Try again! Items like the ❄️ Freeze Ray and 👤 Hologram Decoy can help you get away.</p>`);
+}
+function win() {
+  G.state = 'won'; Snd.secret();
+  const stats = `<p>⏱️ Time: <b>${fmtTime(G.t)}</b> &nbsp; ⭐ Right answers: <b>${G.right} / ${TOTAL}</b></p>`;
+  if (G.secret) {
+    showEnd('👻 SECRET ENDING!', `<p>As the elevator doors close, a cold glow floats in beside you. It's the <b>ghost student</b>!</p>
+      <p>"I got stuck in this school a long, long time ago," they whisper. "Nobody ever found me before the chips... thank you."</p>
+      <p>Together you ride the space elevator all the way down to the planet, and the ghost student finally gets to go home. 🌍✨</p>${stats}`);
+  } else {
+    showEnd('🛗 YOU ESCAPED!', `<p>The space elevator zooms down to the planet. You got away from Mr. Bolt's Class!</p>
+      <p>But... did you hear something whispering behind one of the classroom walls? 👻 Maybe there's another ending...</p>${stats}`);
+  }
+}
+
+// ================= HUD =================
+const $ = id => document.getElementById(id);
+let msgTimer = 0;
+function showMsg(text, secs) { const m = $('msg'); m.textContent = text; m.classList.add('show'); msgTimer = secs; }
+function renderSlots() {
+  const el = $('slots'); el.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const s = document.createElement('div'); s.className = 'slot';
+    const it = G && G.inv[i];
+    s.innerHTML = `<span class="k">${i + 1}</span>${it ? ITEMS[it].emoji : ''}`;
+    if (it) s.title = ITEMS[it].name;
+    s.addEventListener('pointerdown', e => { e.stopPropagation(); if (G.state === 'play') useItem(i); });
+    el.appendChild(s);
+  }
+}
+let hudTick = 0;
+function updateHud(dt) {
+  hudTick -= dt;
+  if (msgTimer > 0) { msgTimer -= dt; if (msgTimer <= 0) $('msg').classList.remove('show'); }
+  // danger glow when Mr. Bolt is close
+  const d = dist(G.bolt, P), active = G.bolt.mode !== 'boot' && G.frozenUntil <= G.t;
+  $('vignette').style.opacity = active ? Math.max(0, Math.min(.85, (6 - d) / 6)) : 0;
+  Snd.setWhir(active ? Math.max(0, 1 - d / 12) : 0, boltSpeed());
+  if (hudTick > 0) return;
+  hudTick = 0.1;
+  $('chips').textContent = `💾 Data chips: ${G.chips} / ${TOTAL}`;
+  const face = ['🙂', '😐', '😡'][boltFace()];
+  $('boltInfo').innerHTML = G.bolt.mode === 'boot'
+    ? `🤖 Mr. Bolt is booting up... ${Math.ceil(G.boltBoot)}`
+    : `🤖 Mr. Bolt ${face}<br><span style="font-size:16px">Speed ${'⚡'.repeat(1 + Math.min(6, G.wrong))}</span>`;
+  const fx = [];
+  const left = t => Math.ceil(t - G.t);
+  if (G.bootsUntil > G.t) fx.push(`🚀 ${left(G.bootsUntil)}`);
+  if (G.invisUntil > G.t) fx.push(`⌚ invisible ${left(G.invisUntil)}`);
+  if (G.frozenUntil > G.t) fx.push(`❄️ Mr. Bolt frozen ${left(G.frozenUntil)}`);
+  if (G.decoy && G.decoy.until > G.t) fx.push(`👤 decoy ${left(G.decoy.until)}`);
+  if (G.darkUntil > G.t) fx.push(`🌑 dark ${left(G.darkUntil)}`);
+  if (G.alertUntil > G.t) fx.push('🛸 SPOTTED!');
+  $('effects').textContent = fx.join('   ');
+  let prompt = '';
+  if (dist(P, G.lunch) < 1.7 && !G.lunch.fed) prompt = '✋ Press E to give the lunch robot a snack';
+  else if (Math.hypot(P.x - 32.5, P.y - 5.5) < 1.8) prompt = G.chips >= TOTAL ? '✋ Press E to ride the elevator!' : '🛗 Elevator (locked)';
+  $('prompt').textContent = prompt;
+  const mapOn = G.mapUntil > G.t;
+  $('map').style.display = mapOn ? 'block' : 'none';
+  if (mapOn) drawMap();
+}
+function drawMap() {
+  const c = $('map'), ctx = c.getContext('2d'), s = 7;
+  ctx.fillStyle = '#0b0620'; ctx.fillRect(0, 0, c.width, c.height);
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
+    const ch = M[y][x];
+    if (ch === '.') continue;
+    ctx.fillStyle = ch === 'E' ? '#ffffff' : ch === 'L' ? '#e07a3a' : '#4b3a9a';
+    ctx.fillRect(x * s, y * s, s, s);
+  }
+  ctx.fillStyle = '#7dffb0';
+  G.pickups.forEach(p => { if (p.kind === 'chip' && !p.gone) ctx.fillRect(p.x * s - 3, p.y * s - 3, 6, 6); });
+  ctx.fillStyle = '#ff3355'; ctx.beginPath(); ctx.arc(G.bolt.x * s, G.bolt.y * s, 3.5, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffe14d'; ctx.beginPath(); ctx.arc(P.x * s, P.y * s, 3.5, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P.x * s, P.y * s); ctx.lineTo((P.x + Math.cos(P.a)) * s, (P.y + Math.sin(P.a)) * s); ctx.stroke();
+}
+
+// ================= Rendering (first person) =================
+const FOG = [14, 6, 34];
+const rgb = (r, g, b) => (0xff000000 | (b << 16) | (g << 8) | r) >>> 0;
+const C_FLOOR_A = rgb(38, 20, 78), C_FLOOR_B = rgb(30, 15, 64), C_FLOOR_LINE = rgb(79, 216, 255);
+const C_CEIL = rgb(18, 10, 42), C_CEIL_LINE = rgb(45, 30, 100), C_LIGHT = rgb(200, 180, 255);
+function shade(c, dark, f) {
+  const r = (c & 255) * dark, g = ((c >> 8) & 255) * dark, b = ((c >> 16) & 255) * dark;
+  return (0xff000000 | ((b + (FOG[2] - b) * f) << 16) | ((g + (FOG[1] - g) * f) << 8) | (r + (FOG[0] - r) * f)) >>> 0;
+}
+function render() {
+  const W = SW, H = SH, half = H >> 1;
+  const dX = Math.cos(P.a), dY = Math.sin(P.a), plX = -dY * 0.66, plY = dX * 0.66;
+  const dark = G.darkUntil > G.t;
+  const fogD = dark ? 3.2 : 11;
+  const flick = G.chips >= TOTAL && Math.random() < 0.07 ? 0.4 : 0;
+  // floor + ceiling
+  const r0x = dX - plX, r0y = dY - plY, r1x = dX + plX, r1y = dY + plY;
+  buf.fill(rgb(...FOG), (half - 1) * W, (half + 1) * W);
+  for (let y = half + 1; y < H; y++) {
+    const rowD = half / (y - half);
+    const sx = rowD * (r1x - r0x) / W, sy = rowD * (r1y - r0y) / W;
+    let fx = P.x + rowD * r0x, fy = P.y + rowD * r0y;
+    const f = Math.min(1, rowD / fogD + flick);
+    const yo = y * W, yc = (H - 1 - y) * W;
+    for (let x = 0; x < W; x++) {
+      const cxT = Math.floor(fx), cyT = Math.floor(fy), ux = fx - cxT, uy = fy - cyT;
+      const fc = (ux < 0.04 || uy < 0.04) ? C_FLOOR_LINE : ((cxT + cyT) & 1) ? C_FLOOR_A : C_FLOOR_B;
+      const lit = !dark && cxT % 3 === 1 && cyT % 3 === 1 && ux > 0.2 && ux < 0.8 && uy > 0.2 && uy < 0.8;
+      const cc = lit ? C_LIGHT : (ux < 0.03 || uy < 0.03) ? C_CEIL_LINE : C_CEIL;
+      buf[yo + x] = shade(fc, 1, f); buf[yc + x] = shade(cc, 1, f);
+      fx += sx; fy += sy;
+    }
+  }
+  // walls
+  for (let x = 0; x < W; x++) {
+    const camX = 2 * x / W - 1, rdx = dX + plX * camX, rdy = dY + plY * camX;
+    let mx = P.x | 0, my = P.y | 0;
+    const ddx = rdx === 0 ? 1e30 : Math.abs(1 / rdx), ddy = rdy === 0 ? 1e30 : Math.abs(1 / rdy);
+    let stepX, stepY, sdx, sdy, side = 0, ch = '#';
+    if (rdx < 0) { stepX = -1; sdx = (P.x - mx) * ddx; } else { stepX = 1; sdx = (mx + 1 - P.x) * ddx; }
+    if (rdy < 0) { stepY = -1; sdy = (P.y - my) * ddy; } else { stepY = 1; sdy = (my + 1 - P.y) * ddy; }
+    for (let guard = 0; guard < 80; guard++) {
+      if (sdx < sdy) { sdx += ddx; mx += stepX; side = 0; } else { sdy += ddy; my += stepY; side = 1; }
+      ch = tileAt(mx, my);
+      if (isWall(ch)) break;
+    }
+    const perp = Math.max(0.01, side === 0 ? sdx - ddx : sdy - ddy);
+    zbuf[x] = perp;
+    const lineH = H / perp, start = half - lineH / 2;
+    let wallX = side === 0 ? P.y + perp * rdy : P.x + perp * rdx; wallX -= Math.floor(wallX);
+    let tx = (wallX * TS) | 0; if ((side === 0 && rdx < 0) || (side === 1 && rdy > 0)) tx = TS - 1 - tx;
+    const tex = texFor(ch, mx, my);
+    const f = Math.min(1, perp / fogD + flick), dk = side === 1 ? 0.78 : 1;
+    const y0 = Math.max(0, Math.ceil(start)), y1 = Math.min(H - 1, Math.floor(start + lineH));
+    for (let y = y0; y <= y1; y++) {
+      const ty = (((y - start) / lineH) * TS) & 63;
+      buf[y * W + x] = shade(tex[ty * TS + tx], dk, f);
+    }
+  }
+  // sprites
+  const fr = (G.t * 5 | 0) & 1;
+  const list = [];
+  for (const p of G.pickups) if (!p.gone) list.push({ x: p.x, y: p.y, s: .38, z: .08 + Math.sin(G.t * 3 + p.x) * .05, art: p.kind === 'chip' ? SPR.chip[fr] : SPR.items[p.item][fr] });
+  const b = G.bolt;
+  list.push({ x: b.x, y: b.y, s: 1.05, z: 0, art: G.frozenUntil > G.t ? SPR.boltIce[fr] : SPR.bolt[boltFace()][b.mode === 'boot' ? 0 : fr] });
+  list.push({ x: G.cleaner.x, y: G.cleaner.y, s: .45, z: 0, art: SPR.cleaner[fr] });
+  list.push({ x: G.principal.x, y: G.principal.y, s: .95, z: 0, art: SPR.principal[fr] });
+  if (!G.lunch.fed) list.push({ x: G.lunch.x, y: G.lunch.y, s: .9, z: 0, art: SPR.lunch[fr] });
+  for (const d of G.drones) list.push({ x: d.x, y: d.y, s: .32, z: .5 + Math.sin(G.t * 4 + d.x) * .04, art: (d.alert ? SPR.droneAlert : SPR.drone)[fr] });
+  if (G.decoy && G.decoy.until > G.t) list.push({ x: G.decoy.x, y: G.decoy.y, s: .75, z: 0, art: SPR.decoy[fr], ghost: true });
+  if (G.ghost.hiddenUntil <= G.t) list.push({ x: G.ghost.x, y: G.ghost.y, s: .8, z: .08 + Math.sin(G.t * 2) * .06, art: SPR.ghost[fr], ghost: true });
+  for (const e of list) e.d = (e.x - P.x) ** 2 + (e.y - P.y) ** 2;
+  list.sort((a, c) => c.d - a.d);
+  const inv = 1 / (plX * dY - dX * plY);
+  for (const e of list) {
+    const ex = e.x - P.x, ey = e.y - P.y;
+    const tX = inv * (dY * ex - dX * ey), tY = inv * (-plY * ex + plX * ey);
+    if (tY < 0.15) continue;
+    const scr = (W / 2) * (1 + tX / tY), full = H / tY, size = full * e.s;
+    const bottom = half + full / 2 - e.z * full, top = bottom - size, left = scr - size / 2;
+    const x0 = Math.max(0, Math.ceil(left)), x1 = Math.min(W - 1, Math.floor(left + size));
+    const y0 = Math.max(0, Math.ceil(top)), y1 = Math.min(H - 1, Math.floor(bottom));
+    const tex = e.art.data, f = Math.min(1, tY / fogD) * 0.9;
+    for (let x = x0; x <= x1; x++) {
+      if (tY >= zbuf[x]) continue;
+      const sx = ((x - left) / size * TS) | 0;
+      for (let y = y0; y <= y1; y++) {
+        const c = tex[(((y - top) / size * TS) | 0) * TS + sx];
+        if ((c >>> 24) < 128) continue;
+        const i = y * W + x;
+        if (e.ghost) {
+          const o = buf[i], n = shade(c, 1, f);
+          buf[i] = (0xff000000 | ((((o >> 16) & 255) + ((n >> 16) & 255)) >> 1) << 16 | ((((o >> 8) & 255) + ((n >> 8) & 255)) >> 1) << 8 | (((o & 255) + (n & 255)) >> 1)) >>> 0;
+        } else buf[i] = shade(c, 1, f);
+      }
+    }
+  }
+  cx.putImageData(img, 0, 0);
+}
+
+// ================= Input =================
+const keys = {};
+function keysClear() { for (const k in keys) keys[k] = false; }
+addEventListener('keydown', e => {
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  if (G && G.state === 'quiz') {
+    const n = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code];
+    if (n !== undefined) answerQuiz(n);
+    return;
+  }
+  if (!G || G.state !== 'play') return;
+  if (e.repeat) return;
+  keys[e.code] = true;
+  if (e.code === 'KeyE' || e.code === 'Space') interact();
+  const n = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 }[e.code];
+  if (n !== undefined) useItem(n);
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', keysClear);
+canvas.addEventListener('click', () => {
+  if (G && G.state === 'play' && !coarse && canvas.requestPointerLock) { try { canvas.requestPointerLock(); } catch (e) { /* ignore */ } }
+});
+addEventListener('mousemove', e => { if (document.pointerLockElement === canvas && G.state === 'play') P.a += e.movementX * 0.0026; });
+const coarse = matchMedia('(pointer: coarse)').matches;
+if (coarse) {
+  $('touch').style.display = 'block';
+  document.querySelectorAll('#touch button').forEach(b => {
+    const k = b.dataset.key;
+    const down = e => { e.preventDefault(); if (G && G.state === 'play') { keys[k] = true; if (k === 'KeyE') interact(); } };
+    const up = e => { e.preventDefault(); keys[k] = false; };
+    b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
+  });
+  let lastX = null;
+  canvas.addEventListener('pointerdown', e => { lastX = e.clientX; });
+  canvas.addEventListener('pointermove', e => { if (lastX !== null && G && G.state === 'play') { P.a += (e.clientX - lastX) * 0.006; lastX = e.clientX; } });
+  canvas.addEventListener('pointerup', () => { lastX = null; });
+}
+$('soundBtn').addEventListener('click', () => {
+  Snd.init(); Snd.setOn(!Snd.on);
+  $('soundBtn').textContent = Snd.on ? '🔊 Sound on' : '🔇 Sound off';
+});
+$('readBtn').addEventListener('click', () => { if (currentQ) readQuestion(); });
+function start() {
+  Snd.init(); newGame();
+  $('titleScreen').classList.add('hidden'); $('endScreen').classList.add('hidden');
+  if (!coarse) showMsg('Click the screen to look around with the mouse. Find the 6 data chips 💾!', 5);
+}
+$('startBtn').addEventListener('click', start);
+$('againBtn').addEventListener('click', start);
+
+// ================= Main loop =================
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (G && G.state === 'play') {
+    G.t += dt;
+    let turn = 0, fwd = 0, str = 0;
+    if (keys.ArrowLeft) turn--; if (keys.ArrowRight) turn++;
+    if (keys.KeyW || keys.ArrowUp) fwd++; if (keys.KeyS || keys.ArrowDown) fwd--;
+    if (keys.KeyA) str--; if (keys.KeyD) str++;
+    P.a += turn * 2.6 * dt;
+    const sp = (G.bootsUntil > G.t ? 5.2 : 3) * dt, dX = Math.cos(P.a), dY = Math.sin(P.a);
+    let mx = dX * fwd - dY * str, my = dY * fwd + dX * str;
+    const len = Math.hypot(mx, my); if (len > 0) movePlayer(mx / len * sp, my / len * sp);
+    if (G.pushT > 0) { G.pushT -= dt; movePlayer(G.pushVX * dt, G.pushVY * dt); }
+    checkPickups();
+    if (G.state === 'play') {
+      updateCleaner(dt); updatePrincipal(dt); updateDrones(dt); updateGhost(dt); updateBolt(dt);
+      if (!G.whisperSaid && M[19][15] === 'S' && Math.hypot(P.x - 15.5, P.y - 19.5) < 2.5) {
+        G.whisperSaid = true; Snd.whisper(); showMsg('👂 You hear a whisper... behind that cracked wall?', 4);
+      }
+    }
+    updateHud(dt);
+  }
+  if (G) render();
+  requestAnimationFrame(frame);
+}
+
+// ================= Boot =================
+resize(); buildTextures(); buildSprites();
+drawFace($('titleBolt'), 2);
+newGame(); G.state = 'title';
+renderSlots();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
