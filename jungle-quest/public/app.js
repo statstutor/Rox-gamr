@@ -238,7 +238,7 @@ function playersPanel() {
     return `<div class="player ${p.id === state.you ? 'me' : ''} ${p.connected ? '' : 'off'} ${p.hp <= 0 ? 'ko' : ''}">
       <span class="tag">${tags}</span>
       <div class="name">${p.avatar} ${esc(p.name)}${p.bot ? ' <span class="tiny">🤖 AI</span>' : ''}</div>
-      ${state.phase === 'lobby' ? '' : `${hpBar(p.hp, p.maxHp)}<div class="tiny">❤️ ${p.hp}/${p.maxHp} · 🧪 ${p.potions}${p.hp <= 0 ? ' · 😵 KO' : ''}${p.connected ? '' : ' · offline'}</div>`}
+      ${state.phase === 'lobby' ? '' : `${hpBar(p.hp, p.maxHp)}<div class="tiny">❤️ ${p.hp}/${p.maxHp} · 🧪 ${p.potions}${p.poison ? ` · ☠️ ${p.poison}` : ''}${p.hp <= 0 ? ' · 😵 KO' : ''}${p.connected ? '' : ' · offline'}</div>`}
     </div>`;
   }).join('');
   return `<div class="card"><h3>Explorers (${state.players.length})</h3><div class="players">${cards}</div></div>`;
@@ -315,6 +315,8 @@ function fight() {
     <div class="monster ${e.enraged ? 'enraged' : ''}">${e.emoji}</div>
     <h2 class="center">${esc(e.name)}</h2>
     ${e.enraged ? '<p class="center rage">🔥 ENRAGED! It hits harder and uses its special move more often!</p>' : ''}
+    ${e.form ? `<p class="center form">This round: <b>${e.form.emoji} ${esc(e.form.name)}</b> · ${esc(e.form.hint)}</p>` : ''}
+    ${e.poisonous ? '<p class="center poison">☠️ Poisonous! Every bite adds poison that takes hit points each round. A healing potion cures it.</p>' : ''}
     ${hpBar(e.hp, e.maxHp, 'boss')}<p class="center">❤️ ${e.hp} / ${e.maxHp} · Round ${e.round}</p>
     <div class="log">${e.log.map(esc).join('\n')}</div>
   </div>
@@ -483,7 +485,8 @@ const cutscenes = (() => {
       } else if (ev.kind === 'heal') {
         setHero(ev.target);
         fx.textContent = '🧪';
-        caption.textContent = ev.revive ? `${ev.actor.name} revives ${ev.target.name}!` : `${ev.actor.name} heals ${ev.target.name}!`;
+        caption.textContent = (ev.revive ? `${ev.actor.name} revives ${ev.target.name}!` : `${ev.actor.name} heals ${ev.target.name}!`)
+          + (ev.cured ? ' Poison cured!' : '');
         move(hero, [{ transform: 'scale(1)' }, { transform: 'scale(1.2)' }, { transform: 'scale(1)' }]);
         pop(hero, ev.revive ? '✨ BACK!' : '+10', 'good');
         await wait(STEP);
@@ -508,7 +511,15 @@ const cutscenes = (() => {
         shake(hero);
         pop(hero, `-${ev.dmg}`, 'bad');
         if (ev.ko) { setHero(ev.target, true); caption.textContent = `${ev.target.name} is knocked out!`; }
+        else if (ev.poisoned) { fx.textContent = '☠️'; caption.textContent = `${ev.target.name} is poisoned!`; }
         await wait(STEP * 0.65);
+      } else if (ev.kind === 'poison') {
+        setHero(ev.target, ev.ko);
+        fx.textContent = '☠️';
+        caption.textContent = ev.ko ? `The poison knocks out ${ev.target.name}!` : `${ev.target.name} loses ${ev.dmg} to poison...`;
+        move(hero, [{ filter: 'hue-rotate(0deg)' }, { filter: 'hue-rotate(90deg)' }, { filter: 'hue-rotate(0deg)' }], 700);
+        pop(hero, `-${ev.dmg}`, 'bad');
+        await wait(STEP * 0.8);
       }
     }
     if (!skipped && cs.result) {

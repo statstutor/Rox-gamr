@@ -87,7 +87,8 @@
     if (room.phase === 'fight') {
       const bot = bots.find((b) => b.hp > 0 && !room.enc.choices[b.id]);
       if (!bot) return null;
-      const hurt = room.players.filter((p) => p.hp < 10).sort((a, b) => a.hp - b.hp)[0];
+      // Heal whoever is low, or badly poisoned (a potion cures poison too).
+      const hurt = room.players.filter((p) => p.hp < 10 || (p.poison >= 3 && p.hp < 20)).sort((a, b) => a.hp - b.hp)[0];
       const roll = Math.random();
       const move = hurt && bot.potions > 0 ? { move: 'heal', target: hurt.id }
         : roll < 0.65 ? { move: 'attack' } : roll < 0.85 ? { move: 'power' } : { move: 'defend' };

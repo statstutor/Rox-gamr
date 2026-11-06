@@ -192,7 +192,7 @@ function startLevel(room, id) {
   const level = LEVELS[id - 1];
   room.level = id;
   room.spots = level.spots.map((s) => ({ id: s.id, done: false, boss: !!s.boss }));
-  room.players.forEach((p) => { p.hp = p.maxHp; p.potions = POTIONS; });
+  room.players.forEach((p) => { p.hp = p.maxHp; p.potions = POTIONS; p.poison = 0; });
   room.enc = null;
   room.phase = 'map';
   room.feed = [];
@@ -215,13 +215,18 @@ function startEncounter(room, spot) {
     // whose bosses are already much tougher.
     const bossBoost = def.boss ? (n <= 6 ? 1.15 : 1.02) : 1;
     const hp = Math.round(c.hpPer * n * (1 + (n - 4) * 0.08) * bossBoost);
-    const bonus = Math.floor((n - 4) / 3);
+    // Poisonous creatures don't hit harder for big teams: their poison is the danger.
+    const bonus = c.poison ? 0 : Math.floor((n - 4) / 3);
     room.enc = {
       ...base, type: 'fight', hp, maxHp: hp, round: 1,
       attacks: c.attacks + Math.floor((n - 4) / 3),
       dmg: [c.dmg[0] + bonus, c.dmg[1] + bonus],
       special: c.special ? { ...c.special, dmg: [c.special.dmg[0] + bonus, c.special.dmg[1] + bonus] } : null,
       enrage: c.enrage ? { ...c.enrage } : null, enraged: false,
+      poison: c.poison || 0,
+      // Shape-shifting bosses take a new form each round, in order (see formOf).
+      forms: c.forms ? c.forms.map((f) => ({ ...f, dmg: [f.dmg[0] + bonus, f.dmg[1] + bonus],
+        attacks: (f.attacks || 1) + (f.all ? 0 : Math.floor((n - 4) / 3)) })) : null,
       choices: {}, log: [def.intro],
     };
   } else if (def.type === 'riddle') {
@@ -329,8 +334,19 @@ function maybeResolveRound(room) {
   if (waiting.length && waiting.every((p) => room.enc.choices[p.id])) resolveRound(room);
 }
 
+const MAX_POISON = 4;
+const formOf = (e) => (e.forms ? e.forms[(e.round - 1) % e.forms.length] : null);
+const clearPoison = (room) => room.players.forEach((p) => { p.poison = 0; });
+
 function resolveRound(room) {
   const e = room.enc;
+  const form = formOf(e);
+  // A form with armor (like rock or metal skin) takes only half damage from every hit this round.
+  const dealt = (d) => (form && form.armor ? Math.ceil(d / 2) : d);
+  let armorNoted = false;
+  const noteArmor = () => {
+    if (form && form.armor && !armorNoted) { armorNoted = true; log.push(`${form.emoji} ${form.name}: its hard skin blocks half of every hit!`); }
+  };
   const log = [];
   const events = []; // what happened, step by step, for the cutscene
   const who = (p) => ({ id: p.id, name: p.name, avatar: p.avatar });
@@ -352,7 +368,10 @@ function resolveRound(room) {
     if (c.move === 'attack') {
       let d = rand(1, 6) + 2;
       const crit = Math.random() < 0.1;
-      if (crit) { d *= 2; log.push(`💥 ${p.name} lands a CRITICAL hit for ${d}!`); } else log.push(`⚔️ ${p.name} hits for ${d}.`);
+      if (crit) d *= 2;
+      d = dealt(d);
+      noteArmor();
+      if (crit) log.push(`💥 ${p.name} lands a CRITICAL hit for ${d}!`); else log.push(`⚔️ ${p.name} hits for ${d}.`);
       e.hp -= d;
       events.push({ kind: 'attack', actor: who(p), dmg: d, crit });
     } else if (c.move === 'power') {
@@ -361,7 +380,8 @@ function resolveRound(room) {
         log.push(`💨 ${p.name} swings big... and misses!`);
         events.push({ kind: 'miss', actor: who(p) });
       } else {
-        const d = rand(2, 12) + 3;
+        const d = dealt(rand(2, 12) + 3);
+        noteArmor();
         e.hp -= d;
         log.push(`🔨 ${p.name} smashes for ${d}!`);
         events.push({ kind: 'power', actor: who(p), dmg: d });
@@ -376,9 +396,12 @@ function resolveRound(room) {
       if (p.potions > 0 && t) {
         p.potions--;
         const wasOut = t.hp <= 0;
+        const cured = (t.poison || 0) > 0;
         t.hp = Math.min(t.maxHp, t.hp + 10);
-        log.push(wasOut ? `✨ ${p.name} revives ${t.name}!` : `🧪 ${p.name} heals ${t === p ? 'themself' : t.name} (+10 ❤️).`);
-        events.push({ kind: 'heal', actor: who(p), target: who(t), revive: wasOut });
+        t.poison = 0;
+        log.push((wasOut ? `✨ ${p.name} revives ${t.name}!` : `🧪 ${p.name} heals ${t === p ? 'themself' : t.name} (+10 ❤️).`)
+          + (cured ? ' The poison is gone!' : ''));
+        events.push({ kind: 'heal', actor: who(p), target: who(t), revive: wasOut, cured });
       }
     }
   }
@@ -401,6 +424,7 @@ function resolveRound(room) {
   };
   if (e.hp === 0) {
     cutscene('win');
+    clearPoison(room);
     room.players.forEach((p) => { p.hp = p.hp <= 0 ? 10 : Math.min(p.maxHp, p.hp + 5); });
     finishSpot(room, `🎉 The team defeated ${e.emoji} ${e.name}! Everyone catches their breath (+5 ❤️).`);
     return;
@@ -410,13 +434,27 @@ function resolveRound(room) {
     if (defending.has(p.id)) dmg = Math.ceil(dmg / 2);
     if (exposed.has(p.id)) dmg += 3;
     p.hp = Math.max(0, p.hp - dmg);
-    events.push({ kind: 'hit', target: who(p), dmg, ko: p.hp === 0, special: special || null });
-    return `${p.name} takes ${dmg}${p.hp === 0 ? ' and is knocked out! 😵' : '.'}`;
+    // Poisonous creatures add poison with every hit; it ticks away hit points at the end of each round.
+    const poisoned = e.poison > 0 && p.hp > 0;
+    if (poisoned) p.poison = Math.min(MAX_POISON, (p.poison || 0) + e.poison);
+    events.push({ kind: 'hit', target: who(p), dmg, ko: p.hp === 0, special: special || null, poisoned });
+    return `${p.name} takes ${dmg}${p.hp === 0 ? ' and is knocked out! 😵' : poisoned ? ` and is poisoned (☠️ ${p.poison}).` : '.'}`;
   };
   const standing = () => room.players.filter((p) => p.hp > 0);
   const s = e.special;
   if (!standing().length) {
     // Nobody left standing to attack.
+  } else if (form) {
+    events.push({ kind: 'special', name: `${form.emoji} ${form.name}`, all: !!form.all });
+    if (form.all) {
+      log.push(`${form.emoji} ${e.name} turns into ${form.name}! It hits everyone!`);
+      standing().forEach((p) => log.push(`   ${hit(p, rand(...form.dmg), form.name)}`));
+    } else {
+      log.push(`${form.emoji} ${e.name} turns into ${form.name}!`);
+      for (let i = 0; i < form.attacks && standing().length; i++) {
+        log.push(`   ${hit(pick(standing()), rand(...form.dmg), form.name)}`);
+      }
+    }
   } else if (s && e.round % s.every === 0) {
     events.push({ kind: 'special', name: s.name, all: s.kind === 'all' });
     if (s.kind === 'all') {
@@ -432,10 +470,19 @@ function resolveRound(room) {
     }
   }
 
+  // Poison ticks at the end of the round.
+  for (const p of standing()) {
+    if (!p.poison) continue;
+    p.hp = Math.max(0, p.hp - p.poison);
+    log.push(`☠️ ${p.name} loses ${p.poison} to poison${p.hp === 0 ? ' and is knocked out! 😵' : '.'}`);
+    events.push({ kind: 'poison', target: who(p), dmg: p.poison, ko: p.hp === 0 });
+  }
+
   e.round++;
   e.log = log;
   if (!activePlayers(room).length && room.players.some((p) => p.connected)) {
     cutscene('wipe');
+    clearPoison(room);
     room.players.forEach((p) => { p.hp = p.maxHp; });
     room.enc = null;
     room.phase = 'map';
@@ -532,7 +579,9 @@ function view(room, playerId) {
   if (e) {
     const base = { type: e.type, name: e.name, emoji: e.emoji, intro: e.intro };
     if (e.type === 'fight') {
-      enc = { ...base, hp: e.hp, maxHp: e.maxHp, round: e.round, log: e.log, enraged: !!e.enraged,
+      const form = formOf(e);
+      enc = { ...base, hp: e.hp, maxHp: e.maxHp, round: e.round, log: e.log, enraged: !!e.enraged, poisonous: e.poison > 0,
+        form: form ? { name: form.name, emoji: form.emoji, hint: form.hint } : null,
         chosen: Object.keys(e.choices), yourChoice: e.choices[playerId] || null };
     } else if (e.type === 'riddle') {
       const r = e.list[e.index];
@@ -557,7 +606,7 @@ function view(room, playerId) {
     diff: room.diff,
     minPlayers: MIN_PLAYERS,
     maxPlayers: MAX_PLAYERS,
-    players: room.players.map(({ id, name, avatar, hp, maxHp, potions, connected, bot }) => ({ id, name, avatar, hp, maxHp, potions, connected, bot: !!bot })),
+    players: room.players.map(({ id, name, avatar, hp, maxHp, potions, connected, bot, poison }) => ({ id, name, avatar, hp, maxHp, potions, connected, bot: !!bot, poison: poison || 0 })),
     unlocked: room.unlocked,
     levels: LEVELS.map((l) => ({ id: l.id, name: l.name, emoji: l.emoji, blurb: l.blurb, theme: l.theme, bonus: !!l.bonus, after: l.after || null, open: isOpen(room, l) })),
     level: level && { id: level.id, name: level.name, emoji: level.emoji, theme: level.theme, bonus: !!level.bonus, after: level.after || null },

@@ -31,6 +31,14 @@ Explore the jungle together, fight creatures, solve mysteries, and unlock new le
 10. **🌼 Mysterious Meadow** (mostly mysteries): riddles from the Whispering Flowers and the Fairy Ring, a
    clue hunt for who is stomping the flowers, and the Butterfly Gate code lock, with a giant anaconda and a
    scorpion swarm to fight before **Bigfoot**.
+11. **🐸 Tiny Animal Forest**: poison dart frogs, a coral snake and a viper nest barely scratch you, but every
+   bite adds ☠️ poison, which takes hit points at the end of every round until the fight ends or someone
+   uses a healing potion on you. Answer the Riddle Snails, find who took the antidote, open the Toadstool
+   Door, then beat **the Poison Frog King**.
+12. **🌊 Element Lake**: fight fire spirits, a water serpent, the wind people and earth and metal golems,
+   answer the plant people's riddles, find the stolen element crystals, open the Element Gate, then beat
+   **the Element Titan**, which changes form every round (fire, water, wind, earth, plant, metal). The fight
+   screen shows which form is coming, and in Earth and Metal Form your hits do only half damage.
 
 **⭐ Bonus Level: 🦎 Lizard People Forest** (opens when you beat Snowy Hills, beside Crab Beach; play it
 whenever you like, you don't need it to keep going): fight lizard warriors, monkey
