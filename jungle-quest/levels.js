@@ -14,13 +14,13 @@ const LEVELS = [
       {
         id: 'croc', type: 'fight', name: 'Snappy the Crocodile', emoji: '🐊',
         intro: 'A crocodile bursts out of the water with its jaws wide open!',
-        creature: { hpPer: 16, attacks: 1, dmg: [4, 8],
+        creature: { hpPer: 18, attacks: 1, dmg: [4, 8],
           special: { every: 3, kind: 'big', name: 'Death Roll', dmg: [5, 8] } },
       },
       {
         id: 'piranha', type: 'fight', name: 'Piranha Swarm', emoji: '🐟',
         intro: 'The water starts to boil... it is a swarm of hungry piranhas!',
-        creature: { hpPer: 14, attacks: 3, dmg: [2, 4] },
+        creature: { hpPer: 15, attacks: 3, dmg: [2, 4] },
       },
       {
         id: 'reeds', type: 'riddle', name: 'The Whispering Reeds', emoji: '🌾',
@@ -82,19 +82,19 @@ const LEVELS = [
       {
         id: 'bats', type: 'fight', name: 'Bat Swarm', emoji: '🦇',
         intro: 'Hundreds of bats wake up and swoop down at you!',
-        creature: { hpPer: 15, attacks: 3, dmg: [2, 4],
+        creature: { hpPer: 16, attacks: 3, dmg: [2, 4],
           special: { every: 3, kind: 'all', name: 'Screech', dmg: [2, 3] } },
       },
       {
         id: 'spider', type: 'fight', name: 'Giant Cave Spider', emoji: '🕷️',
         intro: 'A spider the size of a car drops from the ceiling on a thick silk rope!',
-        creature: { hpPer: 18, attacks: 2, dmg: [3, 6],
+        creature: { hpPer: 20, attacks: 2, dmg: [3, 6],
           special: { every: 3, kind: 'big', name: 'Venom Bite', dmg: [5, 8] } },
       },
       {
         id: 'bear', type: 'fight', name: 'Grumpy Bear', emoji: '🐻',
         intro: 'You woke up a bear. It is NOT happy about it!',
-        creature: { hpPer: 20, attacks: 1, dmg: [6, 10],
+        creature: { hpPer: 22, attacks: 1, dmg: [6, 10],
           special: { every: 3, kind: 'big', name: 'Bear Hug', dmg: [6, 9] } },
       },
       {
@@ -179,7 +179,7 @@ const LEVELS = [
       {
         id: 'wolves', type: 'fight', name: 'Shadow Wolves', emoji: '🐺',
         intro: 'Yellow eyes glow in the fog... a pack of shadow wolves surrounds you!',
-        creature: { hpPer: 17, attacks: 2, dmg: [3, 6],
+        creature: { hpPer: 19, attacks: 2, dmg: [3, 6],
           special: { every: 3, kind: 'all', name: 'Howl of the Pack', dmg: [2, 4] } },
       },
       {
@@ -190,7 +190,7 @@ const LEVELS = [
       {
         id: 'wildcat', type: 'fight', name: 'Sneaky Wildcat', emoji: '🐈‍⬛',
         intro: 'Something has been following you... a wildcat leaps out from behind a tree!',
-        creature: { hpPer: 17, attacks: 1, dmg: [5, 9],
+        creature: { hpPer: 19, attacks: 1, dmg: [5, 9],
           special: { every: 3, kind: 'big', name: 'Sneak Attack', dmg: [5, 8] } },
       },
       {
@@ -224,7 +224,7 @@ const LEVELS = [
       {
         id: 'goats', type: 'fight', name: 'Mountain Goat Herd', emoji: '🐐',
         intro: 'A herd of mountain goats lowers their horns and charges down the slope!',
-        creature: { hpPer: 18, attacks: 2, dmg: [3, 5],
+        creature: { hpPer: 20, attacks: 2, dmg: [3, 5],
           special: { every: 3, kind: 'all', name: 'Stampede', dmg: [2, 4] } },
       },
       {
@@ -242,7 +242,7 @@ const LEVELS = [
       {
         id: 'ram', type: 'fight', name: 'Angry Ram', emoji: '🐏',
         intro: 'A huge ram stamps its hoof. It does NOT want you on its mountain!',
-        creature: { hpPer: 20, attacks: 1, dmg: [5, 9],
+        creature: { hpPer: 22, attacks: 1, dmg: [5, 9],
           special: { every: 3, kind: 'big', name: 'Head Butt', dmg: [5, 8] } },
       },
       {
@@ -272,7 +272,7 @@ const LEVELS = [
       {
         id: 'eagle', type: 'fight', name: 'Snow Eagle', emoji: '🦅',
         intro: 'A giant eagle dives out of the clouds with its claws out!',
-        creature: { hpPer: 19, attacks: 2, dmg: [3, 6],
+        creature: { hpPer: 21, attacks: 2, dmg: [3, 6],
           special: { every: 3, kind: 'big', name: 'Dive Bomb', dmg: [5, 8] } },
       },
       {
@@ -299,18 +299,18 @@ const LEVELS = [
       {
         id: 'moles', type: 'fight', name: 'Mole Diggers', emoji: '🐭⛏️',
         intro: 'A gang of moles pops out of the dirt with tiny pickaxes!',
-        creature: { hpPer: 19, attacks: 3, dmg: [2, 4] },
+        creature: { hpPer: 21, attacks: 3, dmg: [2, 4] },
       },
       {
         id: 'worm', type: 'fight', name: 'Giant Worm', emoji: '🪱',
         intro: 'The ground rumbles... a worm as big as a bus bursts out of the wall!',
-        creature: { hpPer: 21, attacks: 1, dmg: [5, 9],
+        creature: { hpPer: 23, attacks: 1, dmg: [5, 9],
           special: { every: 3, kind: 'all', name: 'Tunnel Quake', dmg: [2, 5] } },
       },
       {
         id: 'badger', type: 'fight', name: 'Grumpy Badger', emoji: '🦡',
         intro: 'A badger guards this tunnel, and it is the grumpiest animal you have ever met!',
-        creature: { hpPer: 20, attacks: 2, dmg: [3, 7],
+        creature: { hpPer: 22, attacks: 2, dmg: [3, 7],
           special: { every: 3, kind: 'big', name: 'Badger Frenzy', dmg: [5, 8] } },
       },
       {
@@ -326,13 +326,13 @@ const LEVELS = [
       {
         id: 'beetles', type: 'fight', name: 'Beetle Swarm', emoji: '🪲',
         intro: 'Click-click-click... thousands of armored beetles pour out of the cracks!',
-        creature: { hpPer: 19, attacks: 3, dmg: [2, 4],
+        creature: { hpPer: 21, attacks: 3, dmg: [2, 4],
           special: { every: 3, kind: 'all', name: 'Swarm', dmg: [2, 3] } },
       },
       {
         id: 'snake', type: 'fight', name: 'Burrowing Snake', emoji: '🐍',
         intro: 'Hissss... a snake slides out of the dirt right behind you!',
-        creature: { hpPer: 20, attacks: 2, dmg: [3, 7],
+        creature: { hpPer: 22, attacks: 2, dmg: [3, 7],
           special: { every: 3, kind: 'big', name: 'Sneak Bite', dmg: [5, 8] } },
       },
       {
@@ -359,13 +359,13 @@ const LEVELS = [
       {
         id: 'hyenas', type: 'fight', name: 'Laughing Hyenas', emoji: '🐾😂',
         intro: 'Hee-hee-HAA! A pack of hyenas comes giggling out of the grass and surrounds you!',
-        creature: { hpPer: 18, attacks: 2, dmg: [2, 5],
+        creature: { hpPer: 20, attacks: 2, dmg: [2, 5],
           special: { every: 3, kind: 'all', name: 'Pack Attack', dmg: [2, 4] } },
       },
       {
         id: 'cheetah', type: 'fight', name: 'Speedy Cheetah', emoji: '🐆',
         intro: 'A blur of spots zooms past you... then turns around. It is a cheetah, the fastest animal on land!',
-        creature: { hpPer: 18, attacks: 2, dmg: [3, 5],
+        creature: { hpPer: 20, attacks: 2, dmg: [3, 5],
           special: { every: 3, kind: 'big', name: 'Lightning Pounce', dmg: [5, 8] } },
       },
       {
@@ -383,7 +383,7 @@ const LEVELS = [
       {
         id: 'lions', type: 'fight', name: 'The Lion Pride', emoji: '🦁',
         intro: 'A pride of lions rises from the grass. The biggest one lets out a ROAR that shakes the ground!',
-        creature: { hpPer: 22, attacks: 2, dmg: [4, 7],
+        creature: { hpPer: 24, attacks: 2, dmg: [4, 7],
           special: { every: 3, kind: 'all', name: 'Mighty Roar', dmg: [2, 5] } },
       },
       {
@@ -413,7 +413,7 @@ const LEVELS = [
       {
         id: 'tiger', type: 'fight', name: 'Striped Tiger', emoji: '🐅',
         intro: 'Orange and black stripes slide through the grass... a huge tiger crouches, ready to pounce!',
-        creature: { hpPer: 22, attacks: 1, dmg: [6, 10],
+        creature: { hpPer: 24, attacks: 1, dmg: [6, 10],
           special: { every: 3, kind: 'big', name: 'Tiger Pounce', dmg: [6, 9] } },
       },
       {
@@ -440,19 +440,19 @@ const LEVELS = [
       {
         id: 'goblins', type: 'fight', name: 'Goblin Gang', emoji: '👺',
         intro: 'A gang of goblins jumps out of the mud, waving sticks and laughing!',
-        creature: { hpPer: 18, attacks: 2, dmg: [2, 5],
+        creature: { hpPer: 20, attacks: 2, dmg: [2, 5],
           special: { every: 3, kind: 'all', name: 'Mud Fling', dmg: [2, 4] } },
       },
       {
         id: 'archers', type: 'fight', name: 'Goblin Archers', emoji: '🏹',
         intro: 'Arrows whizz past your head! Goblin archers are hiding in the trees!',
-        creature: { hpPer: 18, attacks: 2, dmg: [3, 5],
+        creature: { hpPer: 20, attacks: 2, dmg: [3, 5],
           special: { every: 3, kind: 'all', name: 'Arrow Rain', dmg: [2, 4] } },
       },
       {
         id: 'orc', type: 'fight', name: 'Orc Warrior', emoji: '👹',
         intro: 'A big green orc with a huge club stomps toward you. "ME SMASH!"',
-        creature: { hpPer: 22, attacks: 1, dmg: [6, 10],
+        creature: { hpPer: 24, attacks: 1, dmg: [6, 10],
           special: { every: 3, kind: 'big', name: 'Club Smash', dmg: [6, 9] } },
       },
       {
@@ -470,13 +470,13 @@ const LEVELS = [
       {
         id: 'shaman', type: 'fight', name: 'Goblin Shaman', emoji: '🧙',
         intro: 'A goblin in a pointy hat stirs a bubbling pot. "Hee hee! Time for some SWAMP MAGIC!"',
-        creature: { hpPer: 19, attacks: 2, dmg: [3, 6],
+        creature: { hpPer: 21, attacks: 2, dmg: [3, 6],
           special: { every: 3, kind: 'all', name: 'Stinky Spell', dmg: [2, 4] } },
       },
       {
         id: 'brute', type: 'fight', name: 'Orc Brute Squad', emoji: '👹👹',
         intro: 'Two giant orcs block the path. They crack their knuckles and grin.',
-        creature: { hpPer: 22, attacks: 2, dmg: [4, 7],
+        creature: { hpPer: 24, attacks: 2, dmg: [4, 7],
           special: { every: 3, kind: 'big', name: 'Double Slam', dmg: [5, 8] } },
       },
       {
@@ -503,13 +503,13 @@ const LEVELS = [
       {
         id: 'frostwolves', type: 'fight', name: 'Frost Wolf Pack', emoji: '🐺',
         intro: 'White wolves with icy blue eyes leap out of the snowdrifts!',
-        creature: { hpPer: 19, attacks: 2, dmg: [3, 6],
+        creature: { hpPer: 21, attacks: 2, dmg: [3, 6],
           special: { every: 3, kind: 'all', name: 'Freezing Howl', dmg: [2, 4] } },
       },
       {
         id: 'snowleopard', type: 'fight', name: 'Snow Leopard', emoji: '🐆❄️',
         intro: 'A spotted cat as white as snow drops from a rock above you, silent as a shadow!',
-        creature: { hpPer: 20, attacks: 2, dmg: [3, 6],
+        creature: { hpPer: 22, attacks: 2, dmg: [3, 6],
           special: { every: 3, kind: 'big', name: 'Silent Pounce', dmg: [6, 9] } },
       },
       {
@@ -527,7 +527,7 @@ const LEVELS = [
       {
         id: 'polarbear', type: 'fight', name: 'Polar Bear', emoji: '🐻‍❄️',
         intro: 'The snow moves... it is not snow, it is a GIANT polar bear standing up on its back legs!',
-        creature: { hpPer: 23, attacks: 1, dmg: [6, 10],
+        creature: { hpPer: 25, attacks: 1, dmg: [6, 10],
           special: { every: 3, kind: 'big', name: 'Bear Slam', dmg: [6, 9] } },
       },
       {
@@ -578,14 +578,14 @@ const LEVELS = [
       {
         id: 'crabs', type: 'fight', name: 'Giant Crabs', emoji: '🦀',
         intro: 'SNIP SNAP! Crabs the size of cars scuttle out of the sand, waving their claws!',
-        creature: { hpPer: 20, attacks: 2, dmg: [3, 6],
+        creature: { hpPer: 22, attacks: 2, dmg: [3, 6],
           special: { every: 3, kind: 'big', name: 'Claw Crunch', dmg: [5, 8] } },
       },
       {
         id: 'jellyfish', type: 'fight', name: 'Jellyfish Swarm', emoji: '🪼',
         intro: 'Glowing jellyfish float up out of the waves. They look squishy... but those stingers really hurt!',
         // Not much health, but every sting hurts a lot.
-        creature: { hpPer: 10, attacks: 2, dmg: [10, 14],
+        creature: { hpPer: 11, attacks: 2, dmg: [10, 14],
           special: { every: 3, kind: 'all', name: 'Sting Storm', dmg: [6, 9] } },
       },
       {
@@ -603,7 +603,7 @@ const LEVELS = [
       {
         id: 'lobster', type: 'fight', name: 'Giant Lobster', emoji: '🦞',
         intro: 'A bright red lobster as big as a bus crawls out of the waves. Its claws could crush a boat!',
-        creature: { hpPer: 23, attacks: 1, dmg: [6, 10],
+        creature: { hpPer: 25, attacks: 1, dmg: [6, 10],
           special: { every: 3, kind: 'big', name: 'Pincer Crush', dmg: [6, 9] } },
       },
       {
@@ -633,7 +633,7 @@ const LEVELS = [
       {
         id: 'shark', type: 'fight', name: 'Hungry Shark', emoji: '🦈',
         intro: 'Dun-dun... dun-dun... a fin cuts through the shallow water. A shark bursts out at you!',
-        creature: { hpPer: 21, attacks: 2, dmg: [3, 6],
+        creature: { hpPer: 23, attacks: 2, dmg: [3, 6],
           special: { every: 3, kind: 'big', name: 'Shark Bite', dmg: [5, 8] } },
       },
       {
@@ -672,7 +672,7 @@ const LEVELS = [
       {
         id: 'anaconda', type: 'fight', name: 'Giant Anaconda', emoji: '🐍',
         intro: 'The tall grass moves... and keeps moving. It is an anaconda so long you cannot see the end of it!',
-        creature: { hpPer: 22, attacks: 1, dmg: [5, 9],
+        creature: { hpPer: 24, attacks: 1, dmg: [5, 9],
           special: { every: 3, kind: 'big', name: 'Big Squeeze', dmg: [5, 8] } },
       },
       {
@@ -714,7 +714,7 @@ const LEVELS = [
       {
         id: 'scorpions', type: 'fight', name: 'Scorpion Swarm', emoji: '🦂',
         intro: 'Click-clack! Scorpions pour out from under the rocks with their stingers raised!',
-        creature: { hpPer: 19, attacks: 2, dmg: [3, 6],
+        creature: { hpPer: 21, attacks: 2, dmg: [3, 6],
           special: { every: 3, kind: 'all', name: 'Tail Stingers', dmg: [2, 4] } },
       },
       {
@@ -742,12 +742,12 @@ const LEVELS = [
         id: 'dartfrogs', type: 'fight', name: 'Poison Dart Frogs', emoji: '🐸',
         intro: 'A gang of bright blue and yellow frogs hops toward you. They are tiny, but their skin is covered in poison!',
         // Weak hits, but every hit adds poison that keeps ticking.
-        creature: { hpPer: 15, attacks: 2, dmg: [1, 3], poison: 1 },
+        creature: { hpPer: 16, attacks: 2, dmg: [1, 3], poison: 1 },
       },
       {
         id: 'coralsnake', type: 'fight', name: 'Coral Snake', emoji: '🐍',
         intro: 'Red, yellow, black... a stripy little snake slithers out of the leaves and bares its fangs!',
-        creature: { hpPer: 16, attacks: 2, dmg: [1, 3], poison: 1,
+        creature: { hpPer: 18, attacks: 2, dmg: [1, 3], poison: 1,
           special: { every: 3, kind: 'big', name: 'Venom Fangs', dmg: [2, 3] } },
       },
       {
@@ -765,7 +765,7 @@ const LEVELS = [
       {
         id: 'viper', type: 'fight', name: 'Viper Nest', emoji: '🐍🐍',
         intro: 'Hisss... hisss... HISSS! You stepped right into a nest of tiny vipers!',
-        creature: { hpPer: 16, attacks: 3, dmg: [1, 2], poison: 1 },
+        creature: { hpPer: 18, attacks: 3, dmg: [1, 2], poison: 1 },
       },
       {
         id: 'antidote', type: 'hunt', name: 'The Missing Antidote', emoji: '🧪',
@@ -815,13 +815,13 @@ const LEVELS = [
       {
         id: 'firespirits', type: 'fight', name: 'Fire Spirits', emoji: '🔥',
         intro: 'Balls of fire with angry little faces fly off the lake toward you. It is getting HOT!',
-        creature: { hpPer: 19, attacks: 2, dmg: [3, 6],
+        creature: { hpPer: 21, attacks: 2, dmg: [3, 6],
           special: { every: 3, kind: 'all', name: 'Fire Blast', dmg: [2, 4] } },
       },
       {
         id: 'waterserpent', type: 'fight', name: 'Water Serpent', emoji: '🌊🐉',
         intro: 'A serpent made of pure water rises out of the lake, splashing and roaring!',
-        creature: { hpPer: 21, attacks: 1, dmg: [6, 10],
+        creature: { hpPer: 23, attacks: 1, dmg: [6, 10],
           special: { every: 3, kind: 'big', name: 'Whirlpool', dmg: [5, 8] } },
       },
       {
@@ -839,7 +839,7 @@ const LEVELS = [
       {
         id: 'windpeople', type: 'fight', name: 'Wind People', emoji: '🌪️',
         intro: 'Whoosh! People made of swirling wind zip around you, too fast to see!',
-        creature: { hpPer: 19, attacks: 3, dmg: [2, 5],
+        creature: { hpPer: 21, attacks: 3, dmg: [2, 5],
           special: { every: 3, kind: 'all', name: 'Gust Storm', dmg: [2, 4] } },
       },
       {
@@ -869,7 +869,7 @@ const LEVELS = [
       {
         id: 'earthgolem', type: 'fight', name: 'Earth and Metal Golems', emoji: '🪨⚙️',
         intro: 'The ground cracks open. Two giants climb out, one made of rocks and one made of iron. CLANK! CRUNCH!',
-        creature: { hpPer: 23, attacks: 2, dmg: [4, 7],
+        creature: { hpPer: 25, attacks: 2, dmg: [4, 7],
           special: { every: 3, kind: 'big', name: 'Golem Crush', dmg: [6, 9] } },
       },
       {
@@ -906,19 +906,19 @@ const LEVELS = [
       {
         id: 'lizardwarriors', type: 'fight', name: 'Lizard Warriors', emoji: '🦎⚔️',
         intro: 'Lizard people with spears and shields hiss and charge at you!',
-        creature: { hpPer: 21, attacks: 2, dmg: [3, 6],
+        creature: { hpPer: 23, attacks: 2, dmg: [3, 6],
           special: { every: 3, kind: 'all', name: 'Tail Whip', dmg: [2, 5] } },
       },
       {
         id: 'monkeypeople', type: 'fight', name: 'Monkey People Raiders', emoji: '🐒',
         intro: 'OOH OOH AAH! Monkey people swing down from the vines, throwing coconuts!',
-        creature: { hpPer: 19, attacks: 2, dmg: [2, 5],
+        creature: { hpPer: 21, attacks: 2, dmg: [2, 5],
           special: { every: 3, kind: 'all', name: 'Coconut Storm', dmg: [2, 4] } },
       },
       {
         id: 'foxpeople', type: 'fight', name: 'Fox People Tricksters', emoji: '🦊',
         intro: 'Fox people step out of the bushes, grinning. "Let\'s play a game... a FIGHTING game!"',
-        creature: { hpPer: 20, attacks: 2, dmg: [3, 6],
+        creature: { hpPer: 22, attacks: 2, dmg: [3, 6],
           special: { every: 3, kind: 'big', name: 'Sneaky Trick', dmg: [6, 9] } },
       },
       {
@@ -936,13 +936,13 @@ const LEVELS = [
       {
         id: 'lizardshaman', type: 'fight', name: 'Lizard Shaman', emoji: '🦎🔮',
         intro: 'An old lizard with a glowing staff points at you. "The dragon\'s magic is MINE to use!"',
-        creature: { hpPer: 20, attacks: 2, dmg: [3, 6],
+        creature: { hpPer: 22, attacks: 2, dmg: [3, 6],
           special: { every: 3, kind: 'all', name: 'Swamp Fire', dmg: [2, 4] } },
       },
       {
         id: 'monkeyking', type: 'fight', name: 'Monkey People Chief', emoji: '🦍',
         intro: 'The biggest of the monkey people pounds the ground. "Nobody gets past ME to the dragon!"',
-        creature: { hpPer: 24, attacks: 1, dmg: [6, 10],
+        creature: { hpPer: 26, attacks: 1, dmg: [6, 10],
           special: { every: 3, kind: 'big', name: 'Chief\'s Smash', dmg: [6, 9] } },
       },
       {
