@@ -246,6 +246,7 @@
       const size = { crate: [44, 44], vent: [62, 30], barrels: [54, 40], crates2: [46, 66] }[variant];
       o = { type: "low", variant, x, w: size[0], h: size[1] };
     }
+    if (CHRISTMAS && o.type === "low" && Math.random() < 0.15) o = { type: "low", variant: "nativity", x, w: 88, h: 68 };
     o.kind = kind;
     if (x + o.w <= maxEnd) obs.push(o);
   }
@@ -284,7 +285,7 @@
   const HIT_MSG = {
     bridge: "Clobbered by an overhead!", sign: "Clobbered by an overhead!", overhang: "Smacked into a rock overhang!",
     branch: "Whacked by a low branch!", log: "Tripped over a log!", fox: "Bumped into a fox!",
-    rabbit: "Tripped over a rabbit!", deer: "Ran right into a deer!",
+    rabbit: "Tripped over a rabbit!", deer: "Ran right into a deer!", nativity: "Bumped into the nativity scene!",
     boulder: "Tripped over a boulder!", bigBoulder: "Crashed into a boulder!", rocks: "Tripped over the rocks!", spire: "Tripped over the rocks!",
   };
 
@@ -1223,6 +1224,101 @@
     noise(t, 0.05, 0.03, "highpass", 9000, musicGain);
   }
 
+  // ---------- Christmas: crosses and the nativity scene ----------
+  function drawCrossShape(x, top, h, color, thick = 4) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x - thick / 2, top, thick, h);
+    ctx.fillRect(x - h * 0.3, top + h * 0.25, h * 0.6, thick);
+  }
+
+  function crossGlow(x, y, r) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, "rgba(255, 214, 120, 0.55)"); g.addColorStop(1, "rgba(255, 214, 120, 0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+
+  // A church in the city, a hilltop cross in the canyon and forest, passing by in the distance
+  function drawCrossLayer(t) {
+    const gap = 1500, f = 0.18, off = (scroll * f) % gap;
+    const hill = rgb(lerpArr(lerpArr(hexArr("#1a0f2b"), hexArr("#5a4336"), biome), hexArr("#1c3a28"), forest));
+    for (let k = -1; k < 2; k++) {
+      const x = k * gap - off + 700;
+      if (x < -160 || x > W + 160) continue;
+      if (biome < 1) {
+        ctx.globalAlpha = 1 - biome;
+        crossGlow(x, 226, 50);
+        ctx.fillStyle = "#1a0f2b";
+        ctx.fillRect(x - 36, 330, 72, 110);
+        ctx.beginPath(); ctx.moveTo(x - 42, 332); ctx.lineTo(x, 302); ctx.lineTo(x + 42, 332); ctx.fill();
+        ctx.fillRect(x - 9, 262, 18, 70);
+        ctx.beginPath(); ctx.moveTo(x - 11, 264); ctx.lineTo(x, 240); ctx.lineTo(x + 11, 264); ctx.fill();
+        drawCrossShape(x, 208, 32, "#ffd166", 4);
+        ctx.fillStyle = "rgba(255, 210, 122, 0.85)";
+        for (const wx of [-24, 14]) {
+          ctx.fillRect(x + wx, 342, 10, 16);
+          ctx.beginPath(); ctx.arc(x + wx + 5, 342, 5, Math.PI, 0); ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(x, 290, 5, 0, Math.PI * 2); ctx.fill();
+      }
+      if (biome > 0) {
+        ctx.globalAlpha = biome;
+        crossGlow(x, 268, 64);
+        ctx.fillStyle = hill;
+        ctx.beginPath(); ctx.ellipse(x, 392, 150, 70, 0, Math.PI, 0); ctx.fill();
+        ctx.fillRect(x - 150, 391, 300, H - 391);
+        drawCrossShape(x, 246, 78, hill, 7);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawStar(x, y, r) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r * 0.45 : r;
+      ctx.lineTo(x + Math.cos(a) * rad, y + Math.sin(a) * rad);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+
+  function drawNativity(o, t) {
+    const x = o.x, w = o.w;
+    // stable
+    ctx.fillStyle = "rgba(58, 36, 20, 0.92)";
+    ctx.fillRect(x + 4, ROOF - 46, w - 8, 46);
+    ctx.fillStyle = "#6e4526";
+    ctx.fillRect(x + 2, ROOF - 48, 6, 48); ctx.fillRect(x + w - 8, ROOF - 48, 6, 48);
+    ctx.beginPath(); ctx.moveTo(x - 6, ROOF - 44); ctx.lineTo(x + w / 2, ROOF - 60); ctx.lineTo(x + w + 6, ROOF - 44); ctx.lineTo(x + w + 6, ROOF - 49); ctx.lineTo(x + w / 2, ROOF - 65); ctx.lineTo(x - 6, ROOF - 49); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#d9b45a"; ctx.fillRect(x + 6, ROOF - 5, w - 12, 5);
+    // star of Bethlehem
+    ctx.fillStyle = `rgba(255, 220, 120, ${0.25 + Math.sin(t * 3) * 0.1})`;
+    ctx.beginPath(); ctx.arc(x + w / 2, ROOF - 68, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#ffd166"; drawStar(x + w / 2, ROOF - 68, 7);
+    // Mary
+    ctx.fillStyle = "#3d6fd1";
+    ctx.beginPath(); ctx.moveTo(x + 14, ROOF - 4); ctx.lineTo(x + 22, ROOF - 30); ctx.lineTo(x + 30, ROOF - 4); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 23, ROOF - 32, 6.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f5c99b"; ctx.beginPath(); ctx.arc(x + 24, ROOF - 31, 4, 0, Math.PI * 2); ctx.fill();
+    // Joseph
+    ctx.fillStyle = "#8a5a32";
+    ctx.beginPath(); ctx.moveTo(x + w - 28, ROOF - 4); ctx.lineTo(x + w - 21, ROOF - 36); ctx.lineTo(x + w - 14, ROOF - 4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#f5c99b"; ctx.beginPath(); ctx.arc(x + w - 21, ROOF - 38, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#5a3a1a"; ctx.beginPath(); ctx.arc(x + w - 21, ROOF - 40, 4.5, Math.PI, 0); ctx.fill();
+    ctx.strokeStyle = "#c9a26b"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x + w - 12, ROOF - 2); ctx.lineTo(x + w - 12, ROOF - 42); ctx.quadraticCurveTo(x + w - 12, ROOF - 47, x + w - 16, ROOF - 45); ctx.stroke();
+    // manger with baby Jesus
+    const mx = x + w / 2;
+    ctx.fillStyle = "#7a4d2a";
+    ctx.beginPath(); ctx.moveTo(mx - 12, ROOF - 18); ctx.lineTo(mx + 12, ROOF - 18); ctx.lineTo(mx + 8, ROOF - 8); ctx.lineTo(mx - 8, ROOF - 8); ctx.closePath(); ctx.fill();
+    ctx.fillRect(mx - 10, ROOF - 8, 3, 8); ctx.fillRect(mx + 7, ROOF - 8, 3, 8);
+    ctx.fillStyle = "#d9b45a"; ctx.fillRect(mx - 11, ROOF - 20, 22, 3);
+    ctx.fillStyle = "#fff8e8"; ctx.beginPath(); ctx.ellipse(mx + 1, ROOF - 22, 7, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f5c99b"; ctx.beginPath(); ctx.arc(mx - 6, ROOF - 23, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255, 214, 102, 0.9)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(mx - 6, ROOF - 23, 5.5, 0, Math.PI * 2); ctx.stroke();
+  }
+
   // ---------- Runner ----------
   function limb(ax, ay, l1, a1, l2, a2) {
     const kx = ax + Math.sin(a1) * l1, ky = ay + Math.cos(a1) * l1;
@@ -1401,6 +1497,7 @@
     ctx.globalAlpha = 1;
     drawMountains();
     drawTrees();
+    if (CHRISTMAS) drawCrossLayer(t);
     if (biome < 1) {
       ctx.globalAlpha = 1 - biome;     // the tracks fade away so canyon holes show the scenery behind
       drawTrack();
@@ -1409,10 +1506,14 @@
     drawLakes(t);
     for (const c of cars) {
       c.kind === "rock" ? drawRock(c) : c.kind === "forest" ? drawForestGround(c) : drawCar(c);
-      if (CHRISTMAS && c.kind === "train" && c.x < W && c.x + c.w > 0) lightString(c.x + 12, c.x + c.w - 6, ROOF + 16, t);
+      if (CHRISTMAS && c.kind === "train" && c.x < W && c.x + c.w > 0) {
+        lightString(c.x + 12, c.x + c.w - 6, ROOF + 16, t);
+        drawCrossShape(c.x + c.w - 34, ROOF + 76, 20, "#ffd166", 3.5);
+      }
     }
     for (const o of obs) {
       if (o.type !== "low" || o.x > W + 20 || o.x + o.w < -20) continue;
+      if (o.variant === "nativity") { drawNativity(o, t); continue; }
       o.kind === "rock" ? drawRockLow(o) : o.kind === "forest" ? drawForestLow(o, t) : drawLow(o);
       if (CHRISTMAS) hatFor(o, t);
     }
