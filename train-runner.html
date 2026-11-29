@@ -246,7 +246,11 @@
       const size = { crate: [44, 44], vent: [62, 30], barrels: [54, 40], crates2: [46, 66] }[variant];
       o = { type: "low", variant, x, w: size[0], h: size[1] };
     }
-    if (CHRISTMAS && o.type === "low" && Math.random() < 0.15) o = { type: "low", variant: "nativity", x, w: 88, h: 68 };
+    if (CHRISTMAS && o.type === "low") {
+      const r = Math.random();
+      if (r < 0.15) o = { type: "low", variant: "nativity", x, w: 88, h: 68 };
+      else if (r < 0.37) o = { type: "low", variant: "snowman", x, w: 48, h: 62 };
+    }
     o.kind = kind;
     if (x + o.w <= maxEnd) obs.push(o);
   }
@@ -285,7 +289,7 @@
   const HIT_MSG = {
     bridge: "Clobbered by an overhead!", sign: "Clobbered by an overhead!", overhang: "Smacked into a rock overhang!",
     branch: "Whacked by a low branch!", log: "Tripped over a log!", fox: "Bumped into a fox!",
-    rabbit: "Tripped over a rabbit!", deer: "Ran right into a deer!", nativity: "Bumped into the nativity scene!",
+    rabbit: "Tripped over a rabbit!", deer: "Ran right into a deer!", nativity: "Bumped into the nativity scene!", snowman: "Crashed into a snowman!",
     boulder: "Tripped over a boulder!", bigBoulder: "Crashed into a boulder!", rocks: "Tripped over the rocks!", spire: "Tripped over the rocks!",
   };
 
@@ -1038,6 +1042,7 @@
       case "deer": return drawHat(x + 9, ROOF - 66, 0.85);
       case "barrels": return drawHat(x + w / 4, top + 2, 0.9);
       case "spire": return drawHat(x + w * 0.45, top + 5, 0.8);
+      case "snowman": return drawHat(x + w / 2, top + 5, 0.85, -0.2);
       case "boulder": case "bigBoulder": return drawHat(x + w / 2, top + 4, w / 50);
       default: return drawHat(x + w / 2, top + 2, Math.min(1.2, w / 45));
     }
@@ -1271,6 +1276,29 @@
       }
       ctx.globalAlpha = 1;
     }
+  }
+
+  function drawSnowman(o, t) {
+    const cx = o.x + o.w / 2;
+    ctx.strokeStyle = "#5a3a1a"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+    const wave = Math.sin(t * 5) * 3;
+    ctx.beginPath();
+    ctx.moveTo(cx - 9, ROOF - 36); ctx.lineTo(cx - 24, ROOF - 46 + wave); ctx.moveTo(cx - 20, ROOF - 43 + wave); ctx.lineTo(cx - 25, ROOF - 40 + wave);
+    ctx.moveTo(cx + 9, ROOF - 36); ctx.lineTo(cx + 24, ROOF - 44); ctx.moveTo(cx + 20, ROOF - 42); ctx.lineTo(cx + 25, ROOF - 48);
+    ctx.stroke(); ctx.lineCap = "butt";
+    for (const [dy, r] of [[-13, 14], [-35, 11], [-52, 8.5]]) {
+      ctx.fillStyle = "#f4f7ff";
+      ctx.beginPath(); ctx.arc(cx, ROOF + dy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(150, 170, 210, 0.35)";
+      ctx.beginPath(); ctx.arc(cx + r * 0.25, ROOF + dy + r * 0.2, r * 0.8, -0.3, Math.PI * 0.8); ctx.fill();
+    }
+    ctx.fillStyle = "#1d1d24";
+    ctx.fillRect(cx - 4, ROOF - 55, 2.5, 2.5); ctx.fillRect(cx + 1.5, ROOF - 55, 2.5, 2.5);
+    for (const dy of [-40, -34, -28]) { ctx.beginPath(); ctx.arc(cx, ROOF + dy, 1.7, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = "#ff8c1a";
+    ctx.beginPath(); ctx.moveTo(cx - 1, ROOF - 52); ctx.lineTo(cx - 11, ROOF - 50); ctx.lineTo(cx - 1, ROOF - 49); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#2a9d4b";
+    ctx.fillRect(cx - 9, ROOF - 46, 18, 4); ctx.fillRect(cx + 3, ROOF - 44, 4, 10);
   }
 
   function drawStar(x, y, r) {
@@ -1514,6 +1542,7 @@
     for (const o of obs) {
       if (o.type !== "low" || o.x > W + 20 || o.x + o.w < -20) continue;
       if (o.variant === "nativity") { drawNativity(o, t); continue; }
+      if (o.variant === "snowman") { drawSnowman(o, t); hatFor(o, t); continue; }
       o.kind === "rock" ? drawRockLow(o) : o.kind === "forest" ? drawForestLow(o, t) : drawLow(o);
       if (CHRISTMAS) hatFor(o, t);
     }
