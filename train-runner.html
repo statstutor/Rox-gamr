@@ -1001,7 +1001,9 @@
   }
 
   // ---------- Christmas (December only) ----------
-  const CHRISTMAS = new Date().getMonth() === 11;
+  const today = new Date();
+  const TEST_DAY = today.getFullYear() === 2026 && today.getMonth() === 10 && today.getDate() === 29;   // Nov 29, 2026: one-day preview
+  const CHRISTMAS = today.getMonth() === 11 || TEST_DAY;
   const GIFTS = {
     shield: { label: "Shield! One free crash", weight: 0.4 },
     sleigh: { label: "Sleigh ride! Fly for 5 seconds", weight: 0.3 },
