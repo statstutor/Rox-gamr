@@ -166,6 +166,7 @@
     deathT = 0; shake = 0; flash = 0; nextMilestone = 500; carsSinceGap = 0; carCount = 0; newBest = false;
     player = { x: PX, y: ROOF, vy: 0, vx: 0, onGround: true, duck: false, coyote: 0, phase: 0, dead: false, rot: 0, spin: 0, dustT: 0, shield: false, fly: 0, invuln: 0 };
     resetChristmas();
+    resetSnow();
     cars.push(makeCar(-100, 1150, COUPLER, "train"));
     while (cars[cars.length - 1].x < W + 800) spawnCar();
   }
@@ -182,7 +183,7 @@
   function spawnCar() {
     const last = cars[cars.length - 1];
     const x = last.x + last.w + last.gapAfter;
-    const kind = worldAt(x) >= FOREST_AT ? "forest" : worldAt(x) >= ROCK_AT ? "rock" : "train";
+    const kind = snowMode ? "snow" : worldAt(x) >= FOREST_AT ? "forest" : worldAt(x) >= ROCK_AT ? "rock" : "train";
     const w = kind === "train" ? rand(520, 860) : rand(600, 1200);
     carsSinceGap++;
     let gapAfter = COUPLER;
@@ -212,11 +213,21 @@
       if (Math.random() < (kind === "train" ? 0.8 : 0.92)) addObstacle(p, end, kind);
       p += spacing + rand(0, kind === "train" ? 260 : 140);
     }
+    if (kind === "snow") addCanes(car, x);
   }
 
   function addObstacle(x, maxEnd, kind) {
     let o;
-    if (kind === "rock") {
+    if (kind === "snow") {
+      if (Math.random() < 0.4) {
+        const w = rand(90, 140), n = Math.max(3, Math.round(w / 14));
+        o = { type: "high", variant: "icicles", x, w, teeth: Array.from({ length: n }, () => rand(0, 16)) };
+      } else {
+        const variant = pick(["iceblock", "snowball", "penguin"]);
+        const size = { iceblock: [48, 40], snowball: [46, 46], penguin: [34, 40] }[variant];
+        o = { type: "low", variant, x, w: size[0], h: size[1] };
+      }
+    } else if (kind === "rock") {
       if (Math.random() < 0.45) {
         const w = rand(90, 150), n = Math.max(3, Math.round(w / 22));
         o = { type: "high", variant: "overhang", x, w, teeth: Array.from({ length: n }, (_, i) => i % 2 ? rand(10, 22) : rand(0, 4)) };
@@ -246,7 +257,7 @@
       const size = { crate: [44, 44], vent: [62, 30], barrels: [54, 40], crates2: [46, 66] }[variant];
       o = { type: "low", variant, x, w: size[0], h: size[1] };
     }
-    if (CHRISTMAS && o.type === "low") {
+    if (CHRISTMAS && o.type === "low" && kind !== "snow") {
       const r = Math.random();
       if (r < 0.12) o = { type: "low", variant: "nativity", x, w: 88, h: 68 };
       else if (r < 0.28) o = { type: "low", variant: "snowman", x, w: 48, h: 62 };
@@ -292,6 +303,7 @@
     bridge: "Clobbered by an overhead!", sign: "Clobbered by an overhead!", overhang: "Smacked into a rock overhang!",
     branch: "Whacked by a low branch!", log: "Tripped over a log!", fox: "Bumped into a fox!",
     rabbit: "Tripped over a rabbit!", deer: "Ran right into a deer!", nativity: "Bumped into the nativity scene!", snowman: "Crashed into a snowman!", xmastree: "Tumbled into a Christmas tree!", snowpile: "Wiped out in a pile of snow!",
+    iceblock: "Slid into an ice block!", snowball: "Flattened by a giant snowball!", penguin: "Bumped into a penguin!", icicles: "Bonked by icicles!",
     boulder: "Tripped over a boulder!", bigBoulder: "Crashed into a boulder!", rocks: "Tripped over the rocks!", spire: "Tripped over the rocks!",
   };
 
@@ -300,7 +312,7 @@
     p.dead = true; deathT = 0; shake = 14; flash = 1;
     stopMusic();
     if (kind === "fall") {
-      deathMsg = { rock: "You fell into a ravine!", forest: "Splash! You fell into the lake!" }[p.ground] || "You fell between the cars!";
+      deathMsg = { rock: "You fell into a ravine!", forest: "Splash! You fell into the lake!", snow: "You fell into an icy crack!" }[p.ground] || "You fell between the cars!";
       if (p.ground === "forest") {
         for (let i = 0; i < 18; i++) particles.push({ x: p.x + rand(-10, 10), y: ROOF + 26, vx: rand(-160, 160), vy: rand(-420, -150), life: rand(0.4, 0.8), max: 0.8, color: pick(["#bfe6f5", "#fff", "#4fa3c7"]), size: rand(2, 5), grav: true });
       }
@@ -382,6 +394,7 @@
       if (o.gone || o.x + 4 > r || o.x + o.w - 4 < l) continue;
       const hit = o.type === "low" ? bot > ROOF - o.h + 5 : top < CLEAR;
       if (!hit) continue;
+      if (o.variant === "snowman" && !snowUsed) { enterSnowLevel(o); return; }
       if (p.shield) {
         p.shield = false; p.invuln = 1; o.gone = true; shake = 6;
         popups.push({ text: "Shield saved you!", t: 0 });
@@ -415,6 +428,7 @@
       obs = obs.filter(o => o.x + o.w > -150 && !o.gone);
       while (cars[cars.length - 1].x < W + 800) spawnCar();
       updatePlayer(dt);
+      updateSnow(dt, dx);
       const k = Math.min(1, Math.max(0, (distance - (ROCK_AT - 1500)) / 7000));
       biome = k * k * (3 - 2 * k);
       const f = Math.min(1, Math.max(0, (distance - (FOREST_AT - 1500)) / 7000));
@@ -1046,6 +1060,7 @@
       case "spire": return drawHat(x + w * 0.45, top + 5, 0.8);
       case "snowman": return drawHat(x + w / 2, top + 5, 0.85, -0.2);
       case "snowpile": return drawHat(x + w * 0.42, top + 4, 0.8, -0.15);
+      case "penguin": return drawHat(x + w / 2 - 3, ROOF - 37, 0.75, -0.2);
       case "boulder": case "bigBoulder": return drawHat(x + w / 2, top + 4, w / 50);
       default: return drawHat(x + w / 2, top + 2, Math.min(1.2, w / 45));
     }
@@ -1387,6 +1402,229 @@
     ctx.beginPath(); ctx.arc(mx - 6, ROOF - 23, 5.5, 0, Math.PI * 2); ctx.stroke();
   }
 
+  // ---------- Secret snowman level (Christmas) ----------
+  // Crash into a snowman once per run and you become a snowman for a 30-second bonus level.
+  const SNOW_LEVEL_SECONDS = 30;
+  let snowMode = null, snowUsed = false, snowBlend = 0, canes = [], caneCount = 0;
+
+  function resetSnow() { snowMode = null; snowUsed = false; snowBlend = 0; canes = []; caneCount = 0; }
+
+  function enterSnowLevel(o) {
+    snowUsed = true;
+    snowMode = { t: SNOW_LEVEL_SECONDS };
+    o.gone = true;
+    flash = 1; shake = 5;
+    popups.push({ text: "You're a snowman! Secret level!", t: 0 });
+    sfxGift();
+    // a magic flash turns the whole route ahead to snow
+    for (const c of cars) { c.kind = "snow"; if (!c.bumps) Object.assign(c, makeRockDetail(c.w)); }
+    for (const q of obs) if (q.x > player.x - 20) q.gone = true;
+    presents = presents.filter(g => g.x < player.x);
+    for (const c of cars) if (c.x + c.w > player.x + 250) addCanes(c, Math.max(c.x, player.x + 250));
+  }
+
+  function exitSnowLevel() {
+    snowMode = null;
+    flash = 0.8;
+    popups.push({ text: "Back to the run!", t: 0 });
+    const last = cars[cars.length - 1];
+    if (last.gapAfter <= COUPLER) {
+      last.gapAfter = jumpGap();   // jump off the snow back onto the normal route
+      for (const q of obs) if (q.x + q.w > last.x + last.w - 80 - speed * 0.4) q.gone = true;
+    }
+    sfxGift();
+  }
+
+  function addCanes(c, from) {
+    for (let x = from + rand(80, 200); x < c.x + c.w - 60; x += rand(140, 260)) {
+      if (obs.some(o => !o.gone && o.x - 90 < x && o.x + o.w + 90 > x)) continue;
+      canes.push({ x, y: Math.random() < 0.5 ? ROOF - 34 : ROOF - 120 });
+    }
+  }
+
+  function updateSnow(dt, dx) {
+    if (snowMode && !player.dead) {
+      snowMode.t -= dt;
+      if (snowMode.t <= 0) exitSnowLevel();
+    }
+    snowBlend += ((snowMode ? 1 : 0) - snowBlend) * Math.min(1, dt * 2.5);
+    for (const k of canes) k.x -= dx;
+    const p = player, h = p.duck && p.onGround ? DUCK_H : STAND_H;
+    if (!p.dead) {
+      for (const k of canes) {
+        if (Math.abs(k.x - p.x) < 22 && k.y + 14 > p.y - h && k.y - 14 < p.y) {
+          k.taken = true; caneCount++; distance += 200;
+          sfxCane();
+          for (let i = 0; i < 8; i++) particles.push({ x: k.x, y: k.y, vx: rand(-150, 150), vy: rand(-200, 40), life: rand(0.3, 0.6), max: 0.6, color: pick(["#ff4d4d", "#fff"]), size: rand(2, 4), grav: true });
+        }
+      }
+    }
+    canes = canes.filter(k => !k.taken && k.x > -30);
+  }
+
+  function sfxCane() {
+    if (!actx) return;
+    try { const t = actx.currentTime; tone("triangle", 1568, t, 0.1, 0.1, sfxGain); tone("triangle", 2093, t + 0.06, 0.14, 0.1, sfxGain); } catch (e) {}
+  }
+
+  function drawSnowScene(t) {
+    ctx.globalAlpha = snowBlend;
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#071433"); g.addColorStop(0.5, "#123c66"); g.addColorStop(1, "#2f6f99");
+    ctx.fillStyle = g;
+    ctx.fillRect(-30, -30, W + 60, H + 60);
+    const aurora = ["rgba(80, 255, 170, 0.18)", "rgba(90, 200, 255, 0.14)", "rgba(180, 120, 255, 0.11)"];
+    aurora.forEach((col, k) => {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.moveTo(-30, 60 + k * 30);
+      for (let x = -30; x <= W + 30; x += 20) ctx.lineTo(x, 60 + k * 30 + Math.sin(x * 0.008 + t * 0.6 + k) * 30);
+      for (let x = W + 30; x >= -30; x -= 20) ctx.lineTo(x, 130 + k * 30 + Math.sin(x * 0.01 + t * 0.5 + k * 2) * 24);
+      ctx.closePath(); ctx.fill();
+    });
+    ctx.fillStyle = "rgba(240, 248, 255, 0.92)";
+    ctx.beginPath(); ctx.arc(760, 110, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = snowBlend;
+    drawRidge(farRidge, 0.05, 420, "#b9cfe6", 0);
+    drawRidge(nearRidge, 0.14, 445, "#e4eef9", 0);
+    ctx.globalAlpha = 1;
+  }
+
+  function drawSnowGround(c) {
+    if (c.x > W + 30 || c.x + c.w + c.gapAfter < -30) return;
+    const joinR = c.gapAfter <= COUPLER, jl = (c.gapBefore || 0) > COUPLER;
+    const x = c.x, w = c.w + (joinR ? c.gapAfter + 1 : 0), step = (H + 20 - ROOF) / c.jagR.length;
+    ctx.beginPath();
+    ctx.moveTo(x, ROOF);
+    for (const [bx, bh] of c.bumps) ctx.lineTo(x + bx, ROOF - bh);
+    ctx.lineTo(x + w, ROOF);
+    c.jagR.forEach((j, i) => ctx.lineTo(x + w - (joinR ? -1 : j), ROOF + (i + 1) * step));
+    for (let i = c.jagL.length - 1; i >= 0; i--) ctx.lineTo(x + (jl ? c.jagL[i] : -1), ROOF + (i + 1) * step);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(0, ROOF, 0, H);
+    g.addColorStop(0, "#f4f8ff"); g.addColorStop(0.25, "#bcd6f0"); g.addColorStop(1, "#5b86b5");
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.strokeStyle = "rgba(90, 130, 180, 0.35)"; ctx.lineWidth = 2;
+    for (const sy of [ROOF + 40, ROOF + 90, ROOF + 140]) {
+      ctx.beginPath(); ctx.moveTo(x - 10, sy);
+      for (let sx = 0; sx <= w + 20; sx += 46) ctx.lineTo(x + sx, sy + Math.sin((sx + c.id * 31) * 0.04) * 4);
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(x, ROOF - 2, w, 6);
+    const now = performance.now() / 300;
+    for (const [px] of c.pebbles) {
+      const sp = (Math.sin(now + px) + 1) / 2;
+      ctx.fillRect(x + px, ROOF + 6 + (px % 20), 1 + sp * 2, 1 + sp * 2);
+    }
+  }
+
+  function drawSnowLow(o, t) {
+    const x = o.x, w = o.w, h = o.h;
+    if (o.variant === "iceblock") {
+      ctx.fillStyle = "rgba(170, 220, 255, 0.88)"; rr(x, ROOF - h, w, h, 4); ctx.fill();
+      ctx.strokeStyle = "#e8f6ff"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+      ctx.fillRect(x + 6, ROOF - h + 5, 6, h - 14); ctx.fillRect(x + 15, ROOF - h + 5, 3, h - 20);
+    } else if (o.variant === "snowball") {
+      const r = h / 2, cx = x + w / 2, cy = ROOF - r;
+      ctx.fillStyle = "#f4f8ff"; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(120, 160, 210, 0.35)"; ctx.beginPath(); ctx.arc(cx + 4, cy + 4, r * 0.85, -0.2, Math.PI * 0.9); ctx.fill();
+      const a = scroll / r;   // rolls toward you as the world scrolls
+      ctx.fillStyle = "rgba(150, 180, 220, 0.6)";
+      for (let k = 0; k < 4; k++) { const b = a + k * 1.57; ctx.beginPath(); ctx.arc(cx + Math.cos(b) * r * 0.55, cy + Math.sin(b) * r * 0.55, 3, 0, Math.PI * 2); ctx.fill(); }
+    } else {
+      // penguin, facing you
+      const cx = x + w / 2, flap = Math.sin(t * 10) * 0.4;
+      ctx.fillStyle = "#ff9f1c";
+      ctx.beginPath(); ctx.ellipse(cx - 6, ROOF - 2, 6, 3, 0, 0, Math.PI * 2); ctx.ellipse(cx + 6, ROOF - 2, 6, 3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#1b1d2a";
+      ctx.beginPath(); ctx.ellipse(cx, ROOF - 20, 14, 19, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.save(); ctx.translate(cx - 12, ROOF - 24); ctx.rotate(0.4 + flap);
+      ctx.beginPath(); ctx.ellipse(0, 6, 4, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      ctx.fillStyle = "#f4f8ff";
+      ctx.beginPath(); ctx.ellipse(cx - 2, ROOF - 16, 9, 13, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx - 6, ROOF - 31, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(cx - 6.5, ROOF - 31, 1.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ff9f1c";
+      ctx.beginPath(); ctx.moveTo(cx - 10, ROOF - 28); ctx.lineTo(cx - 18, ROOF - 26); ctx.lineTo(cx - 10, ROOF - 24); ctx.closePath(); ctx.fill();
+    }
+  }
+
+  function drawIcicles(o) {
+    const x = o.x, w = o.w, n = o.teeth.length;
+    const g = ctx.createLinearGradient(0, 0, 0, CLEAR);
+    g.addColorStop(0, "#e9f5ff"); g.addColorStop(1, "#9fcdf2");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x - 20, -30); ctx.lineTo(x + w + 20, -30); ctx.lineTo(x + w + 8, 262);
+    o.teeth.forEach((d, i) => {
+      const left = x + w - (i + 1) * w / n, mid = left + w / n / 2;
+      ctx.lineTo(mid, CLEAR - d); ctx.lineTo(left, 262 + (i % 2) * 6);
+    });
+    ctx.lineTo(x - 8, 262);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.8)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x - 12, 40); ctx.lineTo(x - 6, 250); ctx.stroke();
+  }
+
+  function drawCanes(t) {
+    for (const k of canes) {
+      if (k.x < -20 || k.x > W + 20) continue;
+      const y = k.y + Math.sin(t * 4 + k.x * 0.05) * 3;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.18)";
+      ctx.beginPath(); ctx.arc(k.x, y, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.lineCap = "round"; ctx.lineWidth = 5;
+      for (const [col, dash] of [["#fff", []], ["#e63946", [4, 4]]]) {
+        ctx.strokeStyle = col; ctx.setLineDash(dash);
+        ctx.beginPath(); ctx.moveTo(k.x + 4, y + 13); ctx.lineTo(k.x + 4, y - 5); ctx.arc(k.x - 2, y - 5, 6, 0, Math.PI, true); ctx.stroke();
+      }
+      ctx.setLineDash([]); ctx.lineCap = "butt";
+    }
+  }
+
+  // The runner as a snowman: feet at (0, 0), scarf in the chosen ninja's colour
+  function drawSnowRunner(pose, ph, t, skinId) {
+    const sk = SKINS[skinId] || SKINS.boy;
+    const bob = pose === "run" ? -Math.abs(Math.sin(ph)) * 5 : 0;
+    const balls = pose === "slide"
+      ? [[-12, -12, 12], [6, -11, 10], [21, -11, 8.5]]
+      : [[0, -14 + bob, 14], [1, -36 + bob, 11], [3, -54 + bob, 9]];
+    const [mid, head] = [balls[1], balls[2]];
+    ctx.strokeStyle = "#5a3a1a"; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+    ctx.beginPath();
+    if (pose === "slide") {
+      ctx.moveTo(mid[0] - 2, mid[1] - 8); ctx.lineTo(mid[0] - 10, mid[1] - 20);
+      ctx.moveTo(mid[0] + 4, mid[1] - 8); ctx.lineTo(mid[0] + 12, mid[1] - 18);
+    } else {
+      const sw = pose === "air" ? -0.9 : Math.sin(ph) * 0.6;
+      ctx.moveTo(mid[0] - 9, mid[1]); ctx.lineTo(mid[0] - 23, mid[1] - 8 + sw * 12);
+      ctx.moveTo(mid[0] + 9, mid[1]); ctx.lineTo(mid[0] + 23, mid[1] - 8 - sw * 12);
+    }
+    ctx.stroke();
+    for (const [bx, by, r] of balls) {
+      ctx.fillStyle = "#f4f8ff"; ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(120, 160, 210, 0.35)"; ctx.beginPath(); ctx.arc(bx + r * 0.25, by + r * 0.2, r * 0.8, -0.3, Math.PI * 0.8); ctx.fill();
+    }
+    // scarf tied at the neck, tail flapping behind
+    const nx = (mid[0] + head[0]) / 2, ny = (mid[1] + head[1]) / 2 + 2;
+    ctx.strokeStyle = sk.band; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(nx - 8, ny); ctx.lineTo(nx + 8, ny); ctx.stroke();
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(nx - 6, ny);
+    for (let i = 1; i <= 3; i++) ctx.lineTo(nx - 6 - i * 6, ny + 2 + Math.sin(t * 18 - i) * 2.5);
+    ctx.stroke(); ctx.lineCap = "butt";
+    ctx.fillStyle = "#1d1d24";
+    ctx.fillRect(head[0] + 1, head[1] - 3, 2.5, 2.5); ctx.fillRect(head[0] + 5, head[1] - 3, 2.5, 2.5);
+    if (pose !== "slide") for (const dy of [-5, 1, 7]) { ctx.beginPath(); ctx.arc(mid[0] + 1, mid[1] + dy, 1.6, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = "#ff8c1a";
+    ctx.beginPath(); ctx.moveTo(head[0] + 6, head[1]); ctx.lineTo(head[0] + 16, head[1] + 2); ctx.lineTo(head[0] + 6, head[1] + 3); ctx.closePath(); ctx.fill();
+    if (CHRISTMAS) drawHat(head[0], head[1] - 6, 0.9, -0.25);
+  }
+
   // ---------- Runner ----------
   function limb(ax, ay, l1, a1, l2, a2) {
     const kx = ax + Math.sin(a1) * l1, ky = ay + Math.cos(a1) * l1;
@@ -1478,7 +1716,7 @@
     const running = state === "playing" || state === "paused";
     const pose = p.dead ? "run" : p.duck && p.onGround ? "slide" : !p.onGround ? "air" : "run";
     if (p.invuln > 0 && Math.sin(t * 40) > 0) ctx.globalAlpha = 0.45;
-    drawRunner(pose, running ? p.phase : 0.3, t, account ? account.skin : "boy");
+    (snowMode ? drawSnowRunner : drawRunner)(pose, running ? p.phase : 0.3, t, account ? account.skin : "boy");
     ctx.restore();
   }
 
@@ -1523,6 +1761,10 @@
       text(Math.floor(distance / 10) + " m", 22, 46, 34, "#fff", "left");
       text("BEST " + best + " m", 24, 74, 16, "#ffd166", "left");
       if (player.shield) text("SHIELD ON", 24, 100, 16, "#3ee8ff", "left");
+      if (snowMode) {
+        text("SNOWMAN LEVEL  " + Math.ceil(snowMode.t) + "s", W / 2, 44, 24, "#bfe6ff");
+        text("Candy canes: " + caneCount, W / 2, 70, 16, "#ff8fa3");
+      }
       if (player.fly > 0) text("SLEIGH RIDE " + Math.max(0, player.fly).toFixed(1) + "s", 24, player.shield ? 124 : 100, 16, "#ff6b6b", "left");
     }
     popups.forEach((pu, i) => {
@@ -1571,9 +1813,10 @@
       drawTrack();
       ctx.globalAlpha = 1;
     }
+    if (snowBlend > 0.01) drawSnowScene(t);
     drawLakes(t);
     for (const c of cars) {
-      c.kind === "rock" ? drawRock(c) : c.kind === "forest" ? drawForestGround(c) : drawCar(c);
+      c.kind === "snow" ? drawSnowGround(c) : c.kind === "rock" ? drawRock(c) : c.kind === "forest" ? drawForestGround(c) : drawCar(c);
       if (CHRISTMAS && c.kind === "train" && c.x < W && c.x + c.w > 0) {
         lightString(c.x + 12, c.x + c.w - 6, ROOF + 16, t);
         drawCrossShape(c.x + c.w - 34, ROOF + 76, 20, "#ffd166", 3.5);
@@ -1585,16 +1828,17 @@
       if (o.variant === "snowman") { drawSnowman(o, t); hatFor(o, t); continue; }
       if (o.variant === "xmastree") { drawXmasTree(o, t); continue; }
       if (o.variant === "snowpile") { drawSnowPile(o); hatFor(o, t); continue; }
-      o.kind === "rock" ? drawRockLow(o) : o.kind === "forest" ? drawForestLow(o, t) : drawLow(o);
+      o.kind === "snow" ? drawSnowLow(o, t) : o.kind === "rock" ? drawRockLow(o) : o.kind === "forest" ? drawForestLow(o, t) : drawLow(o);
       if (CHRISTMAS) hatFor(o, t);
     }
     drawPlayer(t);
     if (CHRISTMAS) drawPowerUps(t);
     for (const o of obs) {
       if (o.type !== "high" || o.x > W + 60 || o.x + o.w < -60) continue;
-      o.variant === "overhang" ? drawOverhang(o) : o.variant === "branch" ? drawBranch(o) : drawHigh(o, t);
+      o.variant === "overhang" ? drawOverhang(o) : o.variant === "branch" ? drawBranch(o) : o.variant === "icicles" ? drawIcicles(o) : drawHigh(o, t);
       if (CHRISTMAS) decorateHigh(o, t);
     }
+    if (canes.length) drawCanes(t);
     if (CHRISTMAS) drawChristmasFront(t);
     for (const q of particles) {
       ctx.globalAlpha = Math.max(0, q.life / q.max);
@@ -1711,7 +1955,7 @@
   ];
 
   const music = { timer: null, step: 0, next: 0 };
-  const bpm = () => 150 + 30 * Math.min(1, Math.max(0, (speed - START_SPEED) / (MAX_SPEED - START_SPEED)));
+  const bpm = () => (CHRISTMAS ? 200 : 150) + 30 * Math.min(1, Math.max(0, (speed - START_SPEED) / (MAX_SPEED - START_SPEED)));
 
   // ---------- Christmas soundtrack: "Jingle Bells" (public domain), verse then chorus ----------
   // Each bar is [midi note, length in 16th notes] pairs adding up to 16.
