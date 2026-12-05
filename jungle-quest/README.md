@@ -86,6 +86,9 @@ Run `npm test` to play through every level with pretend players for every team s
 `node browser-test.js <page.html> <first level> <last level>` plays the claude.ai page in a real browser
 (needs Playwright) as one explorer with AI teammates, starting from an account where `<first level>` is unlocked.
 
+Every creature is also made a bit tougher than its numbers in `levels.js` by `toughness` in
+`game.js` (15% more health for teams of up to 6; less for big teams and poisonous creatures).
+
 Run `node balance.js` to see how often teams of each size get knocked out in each level, which helps when
 tuning creatures in `levels.js`.
 

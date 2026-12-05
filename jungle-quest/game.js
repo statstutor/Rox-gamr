@@ -201,6 +201,14 @@ function startLevel(room, id) {
 
 const bossUnlocked = (room) => room.spots.every((s) => s.boss || s.done);
 
+// How much tougher every creature is than its numbers in levels.js: extra health, and extra
+// damage on every hit. Big teams already face much tougher creatures, and in a longer fight
+// poison piles up, so those get a smaller boost.
+const toughness = (n, creature) => {
+  if (n > 6) return { hp: 1.02, dmg: 0 };
+  return { hp: creature.poison ? 1.05 : 1.15, dmg: 0 };
+};
+
 function startEncounter(room, spot) {
   const def = levelOf(room).spots.find((s) => s.id === spot.id);
   const n = room.diff;
@@ -214,9 +222,10 @@ function startEncounter(room, spot) {
     // Bosses get extra health: a bit more for small teams, less for big ones,
     // whose bosses are already much tougher.
     const bossBoost = def.boss ? (n <= 6 ? 1.15 : 1.02) : 1;
-    const hp = Math.round(c.hpPer * n * (1 + (n - 4) * 0.08) * bossBoost);
+    const tough = toughness(n, c);
+    const hp = Math.round(c.hpPer * n * (1 + (n - 4) * 0.08) * bossBoost * tough.hp);
     // Poisonous creatures don't hit harder for big teams: their poison is the danger.
-    const bonus = c.poison ? 0 : Math.floor((n - 4) / 3);
+    const bonus = (c.poison ? 0 : Math.floor((n - 4) / 3)) + tough.dmg;
     room.enc = {
       ...base, type: 'fight', hp, maxHp: hp, round: 1,
       attacks: c.attacks + Math.floor((n - 4) / 3),
